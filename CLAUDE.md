@@ -11,7 +11,7 @@ npm ci              # встановлення залежностей
 npm run dev         # локальний сервер розробки (service worker вимкнено)
 npm run lint        # ESLint
 npm run typecheck   # tsc -b (окремі tsconfig для застосунку, тестів і vite.config)
-npm test            # Vitest, одноразовий прогін двічі: TZ=UTC і TZ=Pacific/Kiritimati
+npm test            # Vitest, одноразовий прогін у трьох TZ: UTC, Pacific/Kiritimati (+14), Pacific/Pago_Pago (−11)
 npm run build       # продакшн-збірка в dist/
 npm run preview     # перегляд збірки, зокрема перевірка SW і офлайну
 npm run format      # Prettier --write
@@ -54,7 +54,7 @@ npm run format:check
 - «Зараз» у місті та «дані станом на …» — через `Intl.DateTimeFormat('uk-UA', { timeZone })` з IANA-таймзоною з відповіді API.
 - Не використовуй `utc_offset_seconds` для обчислень: він відповідає лише поточному моменту і ламається на тижні переходу на літній час.
 - Заборонено: `new Date(string)` з рядків Open-Meteo, локальні `getHours()`/`getDay()`/`getDate()`, `toLocaleString()` без `timeZone`.
-- Уся логіка часу — лише в `src/domain/time.ts`, кожна зміна з тестом. Тести проходять у `TZ=UTC` і `TZ=Pacific/Kiritimati`; кейси: Київ у тиждень переходу на літній час, Катманду (+5:45), Окленд.
+- Уся логіка часу — лише в `src/domain/time.ts`, кожна зміна з тестом. Тести проходять у `TZ=UTC`, `TZ=Pacific/Kiritimati` (+14) і `TZ=Pacific/Pago_Pago` (−11, без DST). Від'ємна зона обов'язкова: лише в ній `new Date("YYYY-MM-DD")` зсувається на попередній день. Кейси: Київ у тиждень переходу на літній час, Катманду (+5:45), Окленд. Новий тест часу має падати хоча б в одній із зон на наївній реалізації: перевір це, тимчасово підставивши наївний код.
 
 **API**
 

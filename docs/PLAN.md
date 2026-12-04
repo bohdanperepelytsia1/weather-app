@@ -86,7 +86,7 @@ scripts/        deploy.sh, rollback.sh, update-nginx-conf.sh
 - **Години** (`"2026-12-04T14:00"`) показуються як є: годину й хвилини беремо з рядка.
 - **«Зараз» у місті** (поточний час, «сьогодні» для порівняння з датами прогнозу, «дані станом на …») рахується через `Intl.DateTimeFormat('uk-UA', { timeZone })` з IANA-таймзоною з відповіді API. Час збереження даних зберігається як epoch ms.
 - `utc_offset_seconds` для обчислень **не використовується**: він відповідає лише поточному моменту, а не кожному дню прогнозу. На тижні переходу на літній час це дало б зсув на годину.
-- Тести: Київ у тиждень переходу (кінець березня й кінець жовтня), Катманду (+5:45), Окленд (інша дата, ніж у Києві). Увесь набір тестів проганяється двічі: з `TZ=UTC` і з `TZ=Pacific/Kiritimati`.
+- Тести: Київ у тиждень переходу (кінець березня й кінець жовтня), Катманду (+5:45), Окленд (інша дата, ніж у Києві). Увесь набір тестів проганяється тричі: `TZ=UTC`, `TZ=Pacific/Kiritimati` (UTC+14) і `TZ=Pacific/Pago_Pago` (UTC−11, без DST). Від'ємна зона обов'язкова: зсув дати при розборі `"YYYY-MM-DD"` як північ UTC проявляється лише на захід від UTC.
 
 ### Офлайн (можливість №7)
 
@@ -183,7 +183,7 @@ deploy ALL=(root) NOPASSWD: /usr/sbin/nginx -t, /usr/bin/systemctl reload nginx,
 
 ### CI
 
-GitHub Actions на **GitHub-hosted** runner: lint, typecheck, test (у двох TZ), build для кожного push і PR. Self-hosted runner свідомо не використовується: репозиторій публічний.
+GitHub Actions на **GitHub-hosted** runner: lint, typecheck, test (у трьох TZ), build для кожного push і PR. Self-hosted runner свідомо не використовується: репозиторій публічний.
 
 ### Підготовка сервера (одноразово, піде в README)
 
@@ -202,7 +202,7 @@ GitHub Actions на **GitHub-hosted** runner: lint, typecheck, test (у двох
 
 1. Scaffold: Vite + React + TS, ESLint, Prettier, Vitest, `.nvmrc`, CI-воркфлоу. Одразу каркаси `config.ts`, `i18n/uk.ts` і `styles/tokens.css`.
 2. `api/`: fetch-обгортка з таймаутом і типами помилок (`NotFound`, `Network`, `Timeout`, `Http`, `Parse`), геокодинг, прогноз. Тести на фікстурах, зокрема відповідь без поля `results`.
-3. `domain/time.ts` + тести (розділ 5), прогін у двох TZ.
+3. `domain/time.ts` + тести (розділ 5), прогін у трьох TZ.
 4. `domain/weatherCodes.ts` + описи в `uk.ts`: повна таблиця WMO-кодів, варіанти іконок для дня й ночі.
 5. Пошук: поле, debounce, скасування застарілих запитів, список варіантів, стани «не знайдено» та «помилка».
 6. Погода зараз + прогноз на 7 днів, стан у URL.

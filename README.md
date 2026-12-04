@@ -17,16 +17,16 @@ npm run dev
 
 ## Команди
 
-| Команда                | Що робить                                                       |
-| ---------------------- | --------------------------------------------------------------- |
-| `npm run dev`          | Сервер розробки                                                 |
-| `npm run build`        | Продакшн-збірка в `dist/`                                       |
-| `npm run preview`      | Перегляд продакшн-збірки                                        |
-| `npm run lint`         | ESLint                                                          |
-| `npm run typecheck`    | Перевірка типів TypeScript                                      |
-| `npm test`             | Тести (Vitest), двічі: у таймзонах `UTC` і `Pacific/Kiritimati` |
-| `npm run format`       | Форматування Prettier                                           |
-| `npm run format:check` | Перевірка форматування (так само, як у CI)                      |
+| Команда                | Що робить                                                                          |
+| ---------------------- | ---------------------------------------------------------------------------------- |
+| `npm run dev`          | Сервер розробки                                                                    |
+| `npm run build`        | Продакшн-збірка в `dist/`                                                          |
+| `npm run preview`      | Перегляд продакшн-збірки                                                           |
+| `npm run lint`         | ESLint                                                                             |
+| `npm run typecheck`    | Перевірка типів TypeScript                                                         |
+| `npm test`             | Тести (Vitest) у трьох таймзонах: `UTC`, `Pacific/Kiritimati`, `Pacific/Pago_Pago` |
+| `npm run format`       | Форматування Prettier                                                              |
+| `npm run format:check` | Перевірка форматування (так само, як у CI)                                         |
 
 ## Як улаштовано
 
