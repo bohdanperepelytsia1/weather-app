@@ -63,23 +63,31 @@
   /* Shape */
   --radius-sm: 6px;
   --radius-md: 12px;
+  --radius-lg: 16px;
   --shadow-card: 0 1px 3px rgb(0 0 0 / 8%), 0 4px 12px rgb(0 0 0 / 6%);
+  --shadow-raised: 0 4px 12px rgb(0 0 0 / 12%), 0 12px 32px rgb(0 0 0 / 12%);
+  --color-backdrop: rgb(15 19 26 / 45%);
   --focus-ring: 0 0 0 3px var(--color-focus);
 
   /* Icons */
   --icon-size-sm: 1rem;
+  --icon-size-action: 1.25rem; /* icon-only buttons: settings */
   --icon-size-md: 1.75rem;
   --icon-size-lg: 4rem;
   --icon-stroke: 1.75;
 
   /* Motion */
   --duration-fast: 150ms;
+  --duration-sheet: 200ms; /* the settings window sliding in */
   --duration-pulse: 1.6s;
   /* Old results while new ones load: visibly outdated, still readable */
   --opacity-stale: 0.55;
 
   /* Layout */
   --tap-target-min: 44px;
+  --dialog-max-width: 34rem;
+  /* The settings sheet on a phone: room above it shows it is over the page */
+  --sheet-max-height: 85dvh;
   /* The chosen forecast day: a bar on its edge, so not by color alone */
   --selected-bar-width: 4px;
   --content-max-width: 720px;
@@ -111,6 +119,7 @@
     --color-surface-hover: #232a36;
     --color-accent: #58a6ff;
     --color-selected: #1c2b42;
+    --color-backdrop: rgb(0 0 0 / 60%);
     --color-accent-contrast: #0f131a;
     --color-danger: #ff6b6b;
     --color-focus: #58a6ff;

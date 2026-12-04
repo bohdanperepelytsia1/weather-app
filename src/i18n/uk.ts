@@ -139,6 +139,8 @@ export const uk = {
   },
   settings: {
     open: 'Налаштування',
+    title: 'Налаштування',
+    close: 'Закрити',
     temperature: 'Температура',
     temperatureUnits: {
       celsius: '°C',

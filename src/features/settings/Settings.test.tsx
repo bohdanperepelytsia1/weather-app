@@ -39,18 +39,19 @@ const choose = (group: string, option: string) =>
   );
 
 describe('settings', () => {
-  it('are closed until asked for, and show the current choices', async () => {
+  it('open in a window over the page, showing the current choices', async () => {
     mockFetchJson(kyiv);
     renderApp();
     await loaded();
 
+    // An icon button: no visible text, but a name for screen readers.
     const button = screen.getByRole('button', { name: t.settings.open });
-    expect(button).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('group', { name: t.settings.temperature })).not.toBeInTheDocument();
+    expect(button).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     openSettings();
-    expect(button).toHaveAttribute('aria-expanded', 'true');
-    const temperature = screen.getByRole('group', { name: t.settings.temperature });
+    const dialog = screen.getByRole('dialog', { name: t.settings.title });
+    const temperature = within(dialog).getByRole('group', { name: t.settings.temperature });
     expect(within(temperature).getByRole('radio', { name: '°C' })).toBeChecked();
     const days = screen.getByRole('group', { name: t.settings.days });
     expect(within(days).getByRole('radio', { name: '7 днів' })).toBeChecked();
@@ -132,19 +133,42 @@ describe('settings', () => {
     expect(today?.style.getPropertyValue('--range-to')).toBe('var(--color-temp-frost)');
   });
 
-  it('Escape closes the panel and returns focus to the button', async () => {
-    mockFetchJson(kyiv);
-    renderApp();
-    await loaded();
-    openSettings();
+  describe('the window closes, and focus goes back to the settings button', () => {
+    async function openWindow() {
+      mockFetchJson(kyiv);
+      renderApp();
+      await loaded();
+      openSettings();
+      return screen.getByRole('dialog', { name: t.settings.title });
+    }
+    const expectClosed = () => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: t.settings.open })).toHaveFocus();
+    };
 
-    const celsius = screen.getByRole('radio', { name: '°C' });
-    celsius.focus();
-    fireEvent.keyDown(celsius, { key: 'Escape' });
+    it('by the × button', async () => {
+      const dialog = await openWindow();
+      fireEvent.click(within(dialog).getByRole('button', { name: t.settings.close }));
+      expectClosed();
+    });
 
-    const button = screen.getByRole('button', { name: t.settings.open });
-    expect(button).toHaveAttribute('aria-expanded', 'false');
-    expect(button).toHaveFocus();
+    it('by Escape', async () => {
+      await openWindow();
+      const celsius = screen.getByRole('radio', { name: '°C' });
+      celsius.focus();
+      fireEvent.keyDown(celsius, { key: 'Escape' });
+      expectClosed();
+    });
+
+    it('by a click outside the window (on the backdrop), but not by a click inside', async () => {
+      const dialog = await openWindow();
+      fireEvent.click(within(dialog).getByRole('heading', { name: t.settings.title }));
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+      // The backdrop belongs to the <dialog> element itself.
+      fireEvent.click(dialog);
+      expectClosed();
+    });
   });
 
   it('says when the browser will not keep them', async () => {

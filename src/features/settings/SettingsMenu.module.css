@@ -1,46 +1,74 @@
-/* Quiet, like the app name next to it: the weather stays the loudest thing on screen. */
-.toggle {
+/* An icon in the header: quiet, with a full-size tap target. */
+.toggle,
+.close {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  min-height: var(--tap-target-min);
-  padding: 0 var(--space-3);
+  justify-content: center;
+  width: var(--tap-target-min);
+  height: var(--tap-target-min);
+  padding: 0;
   border: none;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--color-text-muted);
-  font: inherit;
-  font-size: var(--font-size-sm);
   cursor: pointer;
 }
 
 .toggle:hover,
-.toggle[aria-expanded='true'] {
+.close:hover {
   background: var(--color-surface-hover);
   color: var(--color-text);
 }
 
 .icon {
-  width: var(--icon-size-sm);
-  height: var(--icon-size-sm);
+  width: var(--icon-size-action);
+  height: var(--icon-size-action);
   stroke-width: var(--icon-stroke);
 }
 
-/* A full row under the header; the groups sit side by side when there is room. */
-.panel {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
-  gap: var(--space-3) var(--space-4);
-  flex-basis: 100%;
-  margin-top: var(--space-2);
-  padding: var(--space-4);
-  border-radius: var(--radius-md);
+/* Phones: a sheet from the bottom edge, within thumb reach. */
+.dialog {
+  width: 100%;
+  max-width: 100%;
+  max-height: var(--sheet-max-height);
+  margin: auto 0 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   background: var(--color-surface);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-raised);
+  color: var(--color-text);
 }
 
-.panel[hidden] {
-  display: none;
+.dialog[open] {
+  animation: sheet-in var(--duration-sheet) ease-out;
+}
+
+.dialog::backdrop {
+  background: var(--color-backdrop);
+}
+
+/* Fills the dialog, so a click that lands on the dialog itself is on the backdrop. */
+.content {
+  padding: var(--space-2) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom));
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-right: calc(-1 * var(--space-2));
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+
+.groups {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-2);
 }
 
 .group {
@@ -58,27 +86,28 @@
   font-weight: var(--font-weight-bold);
 }
 
-/* The pills share the row; they wrap instead of shrinking, so "миль/год" stays whole at 320px. */
+/* Options of one group share the row in equal parts. */
 .options {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   gap: var(--space-1);
 }
 
 .option {
   display: flex;
-  flex: 1 1 auto;
+  min-width: 0;
   cursor: pointer;
 }
 
 .pill {
   display: inline-flex;
-  align-items: center;
   flex: 1;
+  align-items: center;
   justify-content: center;
-  min-width: var(--tap-target-min);
+  min-width: 0;
   min-height: var(--tap-target-min);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-1);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
   color: var(--color-text);
@@ -106,13 +135,41 @@
 }
 
 .warning {
-  grid-column: 1 / -1;
-  margin: 0;
+  margin: var(--space-4) 0 0;
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
 }
 
+/* Wider: a window in the middle of the screen. */
+@media (min-width: 600px) {
+  .dialog {
+    width: calc(100% - 2 * var(--space-6));
+    max-width: var(--dialog-max-width);
+    max-height: var(--sheet-max-height);
+    margin: auto;
+    border-radius: var(--radius-lg);
+  }
+
+  .dialog[open] {
+    animation: none;
+  }
+
+  .content {
+    padding: var(--space-4) var(--space-6) var(--space-6);
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .dialog[open] {
+    animation: none;
+  }
+
   .pill {
     transition: none;
   }
