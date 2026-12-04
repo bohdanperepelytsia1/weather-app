@@ -1,11 +1,20 @@
+import { t } from '../i18n';
+
 /**
  * City-local date and time helpers. See CLAUDE.md, "Час і таймзони".
  *
- * Open-Meteo (timezone=auto) returns city-local calendar dates as "YYYY-MM-DD".
- * Never pass them to `new Date(string)`: a date-only ISO string is parsed as UTC midnight,
- * and local getters (`getDay()`, `getDate()`) then shift it to the previous day in every
- * time zone west of UTC.
+ * Open-Meteo (timezone=auto) returns city-local values without an offset:
+ * dates as "YYYY-MM-DD", times as "YYYY-MM-DDTHH:mm". They are read as text and never
+ * passed to `new Date(string)`: a date-only string is parsed as UTC midnight, a date-time
+ * string as DEVICE-local time, and both are then shifted by the device's time zone.
+ *
+ * "Now" in a city is the only thing that needs a real instant: it is computed with
+ * Intl.DateTimeFormat and the city's IANA time zone.
  */
+
+// ---------------------------------------------------------------------------------------------
+// Calendar dates: "YYYY-MM-DD"
+// ---------------------------------------------------------------------------------------------
 
 /** 0 = Sunday … 6 = Saturday, same as `Date.prototype.getUTCDay`. */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
@@ -65,4 +74,180 @@ export function addDays(value: string, days: number): string {
 
 function toUtcMs({ year, month, day }: CalendarDate): number {
   return Date.UTC(year, month - 1, day);
+}
+
+// ---------------------------------------------------------------------------------------------
+// City-local wall-clock times: "YYYY-MM-DDTHH:mm"
+// ---------------------------------------------------------------------------------------------
+
+const LOCAL_DATE_TIME_PATTERN = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/;
+const MAX_HOUR = 23;
+const MAX_MINUTE = 59;
+
+export interface LocalDateTime {
+  /** "YYYY-MM-DD" */
+  date: string;
+  /** "HH:mm", 24-hour */
+  time: string;
+}
+
+/** Splits an Open-Meteo local time into date and "HH:mm" as text. Throws on invalid input. */
+export function parseLocalDateTime(value: string): LocalDateTime {
+  const match = LOCAL_DATE_TIME_PATTERN.exec(value);
+  const [, date = '', hour = '', minute = ''] = match ?? [];
+  if (!match || !isIsoDate(date) || Number(hour) > MAX_HOUR || Number(minute) > MAX_MINUTE) {
+    throw new RangeError(`Invalid local date-time: "${value}"`);
+  }
+  return { date, time: `${hour}:${minute}` };
+}
+
+/** "2026-12-04T07:40" → "07:40". The wall clock of the city, whatever the device's zone. */
+export function formatLocalTime(value: string): string {
+  return parseLocalDateTime(value).time;
+}
+
+// ---------------------------------------------------------------------------------------------
+// "Now" in a city
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Zones renamed in tzdata. Open-Meteo returns the new names, while browsers with older
+ * time zone data only know the old ones (Europe/Kyiv exists since tzdata 2022b).
+ */
+const LEGACY_TIME_ZONE_NAMES: Readonly<Record<string, string>> = {
+  'Europe/Kyiv': 'Europe/Kiev',
+  'America/Nuuk': 'America/Godthab',
+  'Pacific/Kanton': 'Pacific/Enderbury',
+};
+
+const FALLBACK_TIME_ZONE = 'UTC';
+
+export function isSupportedTimeZone(timeZone: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Picks a zone name the browser accepts: the given one, else its pre-rename alias, else UTC.
+ * Intl throws RangeError on an unknown zone, which would break the whole screen.
+ * `isSupported` is a parameter so tests can simulate an older browser.
+ */
+export function pickTimeZone(timeZone: string, isSupported: (timeZone: string) => boolean): string {
+  if (isSupported(timeZone)) return timeZone;
+  const legacy = LEGACY_TIME_ZONE_NAMES[timeZone];
+  if (legacy !== undefined && isSupported(legacy)) return legacy;
+  console.warn(`Unsupported time zone "${timeZone}", falling back to ${FALLBACK_TIME_ZONE}`);
+  return FALLBACK_TIME_ZONE;
+}
+
+const resolvedTimeZones = new Map<string, string>();
+
+/** pickTimeZone for this browser, memoized. */
+export function resolveTimeZone(timeZone: string): string {
+  let resolved = resolvedTimeZones.get(timeZone);
+  if (resolved === undefined) {
+    resolved = pickTimeZone(timeZone, isSupportedTimeZone);
+    resolvedTimeZones.set(timeZone, resolved);
+  }
+  return resolved;
+}
+
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+/** Intl formatters are expensive to create: one per (purpose, zone, locale). */
+function formatter(
+  key: string,
+  timeZone: string,
+  options: Intl.DateTimeFormatOptions,
+  locale: string = t.locale,
+): Intl.DateTimeFormat {
+  const zone = resolveTimeZone(timeZone);
+  const cacheKey = `${key}|${zone}|${locale}`;
+  let instance = formatters.get(cacheKey);
+  if (!instance) {
+    // hourCycle h23, not hour12: false: some engines render midnight as "24:05" with the latter.
+    instance = new Intl.DateTimeFormat(locale, { ...options, timeZone: zone, hourCycle: 'h23' });
+    formatters.set(cacheKey, instance);
+  }
+  return instance;
+}
+
+/** Current date and time in the city's time zone. */
+export function nowInTimeZone(timeZone: string, nowMs: number = Date.now()): LocalDateTime {
+  // en-US with numeric parts gives stable digits regardless of the UI locale.
+  const parts = formatter(
+    'parts',
+    timeZone,
+    {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    },
+    'en-US',
+  ).formatToParts(nowMs);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? '';
+  return {
+    date: `${part('year')}-${part('month')}-${part('day')}`,
+    time: `${part('hour')}:${part('minute')}`,
+  };
+}
+
+/** A real instant (e.g. when data was saved) shown in the city's time: "4 грудня о 17:45". */
+export function formatMoment(epochMs: number, timeZone: string): string {
+  return formatter('moment', timeZone, {
+    day: 'numeric',
+    month: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(epochMs);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Labels for forecast days
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Formats a calendar date with Intl. The date is placed at UTC midnight and formatted
+ * in UTC, so the device's zone cannot move it to another day.
+ */
+function formatCalendarDate(
+  value: string,
+  key: string,
+  options: Intl.DateTimeFormatOptions,
+): string {
+  return formatter(key, 'UTC', options).format(toUtcMs(parseIsoDate(value)));
+}
+
+/** "пʼятниця" (long) or "пт" (short). */
+export function formatWeekday(value: string, style: 'long' | 'short' = 'long'): string {
+  return formatCalendarDate(value, `weekday-${style}`, { weekday: style });
+}
+
+/** "4 грудня" */
+export function formatDayMonth(value: string): string {
+  return formatCalendarDate(value, 'day-month', { day: 'numeric', month: 'long' });
+}
+
+export type RelativeDay = 'today' | 'tomorrow' | undefined;
+
+/** Relation of a forecast date to the city's own "today" (not the device's). */
+export function relativeDay(value: string, cityToday: string): RelativeDay {
+  if (value === cityToday) return 'today';
+  if (value === addDays(cityToday, 1)) return 'tomorrow';
+  return undefined;
+}
+
+/** "Сьогодні", "Завтра" or the capitalized weekday: "Пʼятниця". */
+export function formatDayLabel(value: string, cityToday: string): string {
+  const relative = relativeDay(value, cityToday);
+  if (relative) return t.time[relative];
+  const weekday = formatWeekday(value);
+  return weekday.charAt(0).toLocaleUpperCase(t.locale) + weekday.slice(1);
 }

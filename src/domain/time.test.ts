@@ -1,5 +1,19 @@
-import { describe, expect, it } from 'vitest';
-import { addDays, parseIsoDate, weekdayOf } from './time';
+import { describe, expect, it, vi } from 'vitest';
+import { t } from '../i18n';
+import {
+  addDays,
+  formatDayLabel,
+  formatDayMonth,
+  formatLocalTime,
+  formatMoment,
+  formatWeekday,
+  isSupportedTimeZone,
+  nowInTimeZone,
+  parseIsoDate,
+  pickTimeZone,
+  relativeDay,
+  weekdayOf,
+} from './time';
 
 // Expected weekdays were cross-checked independently with Intl.DateTimeFormat in UTC.
 const SUNDAY = 0;
@@ -63,5 +77,139 @@ describe('addDays', () => {
     ['2027-01-01', -1, '2026-12-31'],
   ])('%s plus %i day(s) is %s', (date, days, expected) => {
     expect(addDays(date, days)).toBe(expected);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Wall-clock strings and "now" in a city.
+// Expected values are derived by hand from the zones' UTC offsets, not computed with Intl:
+//   Kyiv +2 (winter) / +3 (summer; switches 2027-03-28 and 2027-10-31 at 01:00 UTC),
+//   Kathmandu +5:45, Auckland +13 (NZ summer time in December), Pago Pago −11.
+// ---------------------------------------------------------------------------------------------
+
+describe('formatLocalTime', () => {
+  it.each([
+    ['2026-12-04T07:40', '07:40'],
+    ['2026-12-04T00:00', '00:00'],
+    ['2026-12-04T23:59', '23:59'],
+  ])('%s shows the city wall clock %s, whatever the device zone', (value, expected) => {
+    expect(formatLocalTime(value)).toBe(expected);
+  });
+
+  it.each([
+    '2026-12-04T24:00',
+    '2026-12-04T07:60',
+    '2026-12-04 07:40',
+    '2026-12-04T7:40',
+    '2026-02-30T10:00',
+    '',
+  ])('rejects "%s"', (value) => {
+    expect(() => formatLocalTime(value)).toThrow(RangeError);
+  });
+});
+
+describe('formatLocalTime on a device with DST', () => {
+  // A Kyiv user looks at Kathmandu: 03:30 on 2027-03-28 exists there, but not on a Kyiv device
+  // (clocks jump 03:00 → 04:00). Parsing the string as a device-local Date would show 04:30.
+  // Only the Europe/Kyiv test project can expose this: the other zones have no DST.
+  it('shows a city time that does not exist in the device time zone', () => {
+    expect(formatLocalTime('2027-03-28T03:30')).toBe('03:30');
+  });
+});
+
+describe('nowInTimeZone', () => {
+  const NOON_UTC = Date.UTC(2026, 11, 4, 12, 0);
+
+  it.each([
+    ['Europe/Kyiv', NOON_UTC, '2026-12-04', '14:00'],
+    ['Asia/Kathmandu', NOON_UTC, '2026-12-04', '17:45'],
+    ['Pacific/Auckland', NOON_UTC, '2026-12-05', '01:00'], // already tomorrow
+    ['Pacific/Pago_Pago', NOON_UTC, '2026-12-04', '01:00'],
+    ['Europe/Kyiv', Date.UTC(2026, 11, 3, 22, 5), '2026-12-04', '00:05'], // midnight is 00, not 24
+  ])('%s at %i is %s %s', (timeZone, nowMs, date, time) => {
+    expect(nowInTimeZone(timeZone, nowMs)).toEqual({ date, time });
+  });
+
+  it.each([
+    ['last minute before spring forward', Date.UTC(2027, 2, 28, 0, 59), '02:59'],
+    [
+      'first minute of summer time (03:00–03:59 do not exist)',
+      Date.UTC(2027, 2, 28, 1, 0),
+      '04:00',
+    ],
+    ['last minute of summer time', Date.UTC(2027, 9, 31, 0, 59), '03:59'],
+    ['first minute after fall back (03:00 happens twice)', Date.UTC(2027, 9, 31, 1, 0), '03:00'],
+  ])('Kyiv DST: %s', (_name, nowMs, time) => {
+    expect(nowInTimeZone('Europe/Kyiv', nowMs).time).toBe(time);
+  });
+});
+
+describe('formatMoment', () => {
+  const SAVED_AT = Date.UTC(2026, 11, 4, 15, 45);
+
+  it('shows an instant in the city time zone, not the device one', () => {
+    expect(formatMoment(SAVED_AT, 'Europe/Kyiv')).toBe('4 грудня о 17:45');
+    expect(formatMoment(SAVED_AT, 'Pacific/Auckland')).toBe('5 грудня о 04:45');
+  });
+});
+
+describe('time zone support', () => {
+  it('uses the pre-rename alias when the browser does not know the new name', () => {
+    const olderBrowser = (zone: string) => zone !== 'Europe/Kyiv';
+    expect(pickTimeZone('Europe/Kyiv', olderBrowser)).toBe('Europe/Kiev');
+  });
+
+  it('falls back to UTC instead of throwing for an unknown zone', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(pickTimeZone('Mars/Olympus', isSupportedTimeZone)).toBe('UTC');
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
+  });
+
+  it('keeps the screen alive: formatting with an unknown zone does not throw', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(nowInTimeZone('Mars/Olympus', Date.UTC(2026, 11, 4, 12, 0))).toEqual({
+      date: '2026-12-04',
+      time: '12:00',
+    });
+    warn.mockRestore();
+  });
+
+  it('keeps a supported zone as is', () => {
+    expect(pickTimeZone('Asia/Kathmandu', isSupportedTimeZone)).toBe('Asia/Kathmandu');
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Day labels
+// ---------------------------------------------------------------------------------------------
+
+describe('day labels', () => {
+  it('formats weekday and date of a calendar date without shifting it', () => {
+    expect(formatWeekday('2026-12-04')).toBe('пʼятниця');
+    expect(formatWeekday('2026-12-04', 'short')).toBe('пт');
+    expect(formatDayMonth('2026-12-04')).toBe('4 грудня');
+    expect(formatDayMonth('2027-01-01')).toBe('1 січня');
+  });
+
+  it('labels days relative to the city today', () => {
+    expect(formatDayLabel('2026-12-04', '2026-12-04')).toBe(t.time.today);
+    expect(formatDayLabel('2026-12-05', '2026-12-04')).toBe(t.time.tomorrow);
+    expect(formatDayLabel('2026-12-07', '2026-12-04')).toBe('Понеділок');
+    expect(formatDayLabel('2026-12-31', '2026-12-30')).toBe(t.time.tomorrow);
+  });
+
+  it('uses the city date: in Auckland the first forecast day is already "today" while Kyiv is on the previous date', () => {
+    const now = Date.UTC(2026, 11, 4, 12, 0);
+    const aucklandToday = nowInTimeZone('Pacific/Auckland', now).date;
+    const kyivToday = nowInTimeZone('Europe/Kyiv', now).date;
+
+    expect(formatDayLabel('2026-12-05', aucklandToday)).toBe(t.time.today);
+    expect(formatDayLabel('2026-12-05', kyivToday)).toBe(t.time.tomorrow);
+  });
+
+  it('returns undefined for days that are neither today nor tomorrow', () => {
+    expect(relativeDay('2026-12-03', '2026-12-04')).toBeUndefined();
+    expect(relativeDay('2026-12-06', '2026-12-04')).toBeUndefined();
   });
 });

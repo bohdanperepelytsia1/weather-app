@@ -6,6 +6,10 @@ export const uk = {
     tagline: 'Погода зараз і прогноз на тиждень',
     searchHint: 'Знайдіть місто, щоб побачити погоду.',
   },
+  time: {
+    today: 'Сьогодні',
+    tomorrow: 'Завтра',
+  },
   footer: {
     attribution: 'Дані про погоду:',
     attributionLinkText: 'Open-Meteo.com',
