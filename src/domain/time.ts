@@ -41,9 +41,26 @@ export function parseIsoDate(value: string): CalendarDate {
   return date;
 }
 
+export function isIsoDate(value: string): boolean {
+  try {
+    parseIsoDate(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Day of the week of a city-local "YYYY-MM-DD" date, independent of the device time zone. */
 export function weekdayOf(value: string): Weekday {
   return new Date(toUtcMs(parseIsoDate(value))).getUTCDay() as Weekday;
+}
+
+const ISO_DATE_LENGTH = 'YYYY-MM-DD'.length;
+
+/** Calendar arithmetic on "YYYY-MM-DD": no time zone and no DST can shift the result. */
+export function addDays(value: string, days: number): string {
+  const { year, month, day } = parseIsoDate(value);
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, ISO_DATE_LENGTH);
 }
 
 function toUtcMs({ year, month, day }: CalendarDate): number {

@@ -47,10 +47,21 @@ export interface DailyForecast {
   precipitationSum: number | null;
   precipitationProbabilityMax: number | null;
   windSpeedMax: number | null;
-  /** "YYYY-MM-DDTHH:mm", city-local. */
-  sunrise: string;
-  sunset: string;
+  daylight: Daylight;
 }
+
+/**
+ * Sun on a given day. Open-Meteo has no special value for polar regions: it encodes
+ * polar night as sunrise === sunset === "<date>T00:00" and polar day as
+ * sunrise "<date>T00:00", sunset "<next date>T00:00". Showing those as times would be wrong.
+ */
+export type Daylight =
+  /** Times are "YYYY-MM-DDTHH:mm", city-local. */
+  | { kind: 'normal'; sunrise: string; sunset: string }
+  | { kind: 'polarNight' }
+  | { kind: 'polarDay' }
+  /** Missing or unexpected values: one odd field must not break the whole forecast. */
+  | { kind: 'unknown' };
 
 export interface Forecast {
   /** IANA time zone of the location, as resolved by timezone=auto. */

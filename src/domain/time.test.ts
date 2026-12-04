@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseIsoDate, weekdayOf } from './time';
+import { addDays, parseIsoDate, weekdayOf } from './time';
 
 // Expected weekdays were cross-checked independently with Intl.DateTimeFormat in UTC.
 const SUNDAY = 0;
@@ -49,4 +49,19 @@ describe('parseIsoDate', () => {
       expect(() => parseIsoDate(value)).toThrow(RangeError);
     },
   );
+});
+
+describe('addDays', () => {
+  it.each([
+    ['2026-12-04', 1, '2026-12-05'],
+    ['2026-12-31', 1, '2027-01-01'],
+    ['2028-02-28', 1, '2028-02-29'],
+    ['2027-02-28', 1, '2027-03-01'],
+    ['2027-03-27', 1, '2027-03-28'], // night before Kyiv switches to summer time
+    ['2027-03-28', 1, '2027-03-29'], // 23-hour day in Kyiv
+    ['2027-10-31', 1, '2027-11-01'], // 25-hour day in Kyiv
+    ['2027-01-01', -1, '2026-12-31'],
+  ])('%s plus %i day(s) is %s', (date, days, expected) => {
+    expect(addDays(date, days)).toBe(expected);
+  });
 });

@@ -1,7 +1,9 @@
 import { config } from '../config';
+import { addDays, isIsoDate } from '../domain/time';
 import { buildUrl, getJson } from './openMeteo';
-import type { Coordinates, CurrentWeather, DailyForecast, Forecast } from './types';
+import type { Coordinates, CurrentWeather, DailyForecast, Daylight, Forecast } from './types';
 import {
+  fail,
   requireArray,
   requireNullableNumber,
   requireNullableNumberItem,
@@ -83,19 +85,21 @@ function parseCurrent(current: JsonRecord): CurrentWeather {
 /** Open-Meteo returns daily data as parallel arrays; they must all have the same length. */
 function parseDaily(daily: JsonRecord): DailyForecast[] {
   const path = 'response.daily';
-  const dates = requireArray(daily, 'time', path).map((value, i) =>
-    requireStringItem(value, `${path}.time[${i}]`),
-  );
+  const dates = requireArray(daily, 'time', path).map((value, i) => {
+    const date = requireStringItem(value, `${path}.time[${i}]`);
+    return isIsoDate(date) ? date : fail(`${path}.time[${i}]`, 'a YYYY-MM-DD date');
+  });
   const length = dates.length;
 
   const numbers = (key: (typeof DAILY_NUMERIC_FIELDS)[number]) =>
     requireArray(daily, key, path, length).map((value, i) =>
       requireNullableNumberItem(value, `${path}.${key}[${i}]`),
     );
-  const times = (key: (typeof DAILY_TIME_FIELDS)[number]) =>
-    requireArray(daily, key, path, length).map((value, i) =>
-      requireStringItem(value, `${path}.${key}[${i}]`),
-    );
+  // Sun times only decorate a day: if they are missing or malformed, the day is still shown.
+  const times = (key: (typeof DAILY_TIME_FIELDS)[number]): unknown[] => {
+    const values = daily[key];
+    return Array.isArray(values) && values.length === length ? values : [];
+  };
 
   const weatherCode = numbers('weather_code');
   const temperatureMax = numbers('temperature_2m_max');
@@ -115,7 +119,22 @@ function parseDaily(daily: JsonRecord): DailyForecast[] {
     precipitationSum: precipitationSum[i] ?? null,
     precipitationProbabilityMax: precipitationProbabilityMax[i] ?? null,
     windSpeedMax: windSpeedMax[i] ?? null,
-    sunrise: sunrise[i] ?? '',
-    sunset: sunset[i] ?? '',
+    daylight: parseDaylight(date, sunrise[i], sunset[i]),
   }));
+}
+
+const LOCAL_MIDNIGHT = 'T00:00';
+
+/** Decodes Open-Meteo's polar encoding, see the Daylight type. */
+export function parseDaylight(date: string, sunrise: unknown, sunset: unknown): Daylight {
+  if (typeof sunrise !== 'string' || typeof sunset !== 'string') return { kind: 'unknown' };
+
+  const midnight = `${date}${LOCAL_MIDNIGHT}`;
+  if (sunrise === midnight && sunset === midnight) return { kind: 'polarNight' };
+  if (sunrise === midnight && sunset === `${addDays(date, 1)}${LOCAL_MIDNIGHT}`) {
+    return { kind: 'polarDay' };
+  }
+  // ISO strings of the same format compare chronologically.
+  if (!sunrise.startsWith(date) || sunset <= sunrise) return { kind: 'unknown' };
+  return { kind: 'normal', sunrise, sunset };
 }

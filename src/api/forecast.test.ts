@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { config } from '../config';
 import { ApiError } from './openMeteo';
-import { getForecast, parseForecastResponse } from './forecast';
+import { getForecast, parseDaylight, parseForecastResponse } from './forecast';
 import { mockFetchJson, requestedUrl } from '../../tests/helpers/fetchMock';
 import kyivForecast from '../../tests/fixtures/forecast-kyiv.json';
 import invalidLatitude from '../../tests/fixtures/forecast-error-invalid-latitude.json';
+import polarNightForecast from '../../tests/fixtures/forecast-longyearbyen-polar-night.json';
+import polarDayArchive from '../../tests/fixtures/archive-longyearbyen-polar-day.json';
 
 const KYIV = { latitude: 50.45466, longitude: 30.5238 };
 
@@ -51,7 +53,11 @@ describe('getForecast', () => {
       temperatureMax: 1.6,
       temperatureMin: -1.8,
     });
-    expect(forecast.daily[0]?.sunrise).toMatch(/^2026-12-04T\d{2}:\d{2}$/);
+    expect(forecast.daily[0]?.daylight).toEqual({
+      kind: 'normal',
+      sunrise: '2026-12-04T07:40',
+      sunset: '2026-12-04T15:55',
+    });
   });
 
   it('surfaces the Open-Meteo error reason for a 400 answer', async () => {
@@ -90,6 +96,61 @@ describe('parseForecastResponse', () => {
     ['not an object', 'oops'],
   ])('rejects a body with %s as "parse"', (_name, body) => {
     expect(() => parseForecastResponse(body)).toThrow(ApiError);
+    expect(() => parseForecastResponse(body)).toThrow(expect.objectContaining({ kind: 'parse' }));
+  });
+});
+
+describe('daylight in polar regions (real Open-Meteo answers for Longyearbyen, 78°N)', () => {
+  it('decodes polar night (sunrise === sunset === local midnight) for every day', () => {
+    const forecast = parseForecastResponse(polarNightForecast);
+
+    expect(forecast.daily).toHaveLength(7);
+    for (const day of forecast.daily) {
+      expect(day.daylight).toEqual({ kind: 'polarNight' });
+    }
+  });
+
+  it('decodes polar day (sunrise at midnight, sunset at next midnight) for every day', () => {
+    const { time, sunrise, sunset } = polarDayArchive.daily;
+
+    expect(time.length).toBeGreaterThan(0);
+    time.forEach((date, i) => {
+      expect(parseDaylight(date, sunrise[i], sunset[i])).toEqual({ kind: 'polarDay' });
+    });
+  });
+
+  it('decodes polar day across a month boundary', () => {
+    expect(parseDaylight('2026-06-30', '2026-06-30T00:00', '2026-07-01T00:00')).toEqual({
+      kind: 'polarDay',
+    });
+  });
+
+  it.each([
+    ['missing sunrise', undefined, '2026-12-04T15:55'],
+    ['null sunset', '2026-12-04T07:40', null],
+    ['number instead of time', 0, '2026-12-04T15:55'],
+    ['sunrise on another date', '2026-12-05T07:40', '2026-12-05T15:55'],
+    ['sunset before sunrise', '2026-12-04T15:55', '2026-12-04T07:40'],
+  ])('reports %s as unknown', (_name, sunrise, sunset) => {
+    expect(parseDaylight('2026-12-04', sunrise, sunset)).toEqual({ kind: 'unknown' });
+  });
+
+  it('keeps the forecast when sun times are missing or malformed', () => {
+    const body = structuredClone(kyivForecast);
+    const daily: Record<string, unknown> = body.daily;
+    delete daily.sunrise;
+    daily.sunset = 'oops';
+
+    const forecast = parseForecastResponse(body);
+    expect(forecast.daily).toHaveLength(7);
+    expect(forecast.daily.every((day) => day.daylight.kind === 'unknown')).toBe(true);
+  });
+});
+
+describe('daily dates', () => {
+  it('rejects a malformed date as "parse" instead of crashing later', () => {
+    const body = structuredClone(kyivForecast);
+    body.daily.time[0] = '04.12.2026';
     expect(() => parseForecastResponse(body)).toThrow(expect.objectContaining({ kind: 'parse' }));
   });
 });
