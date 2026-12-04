@@ -1,6 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { isSearchableQuery, normalizeQuery, searchCities } from '../../api/geocoding';
 import { config } from '../../config';
+import { rankCities } from '../../domain/cities';
 import { useDebouncedValue } from './useDebouncedValue';
 
 /**
@@ -9,7 +10,10 @@ import { useDebouncedValue } from './useDebouncedValue';
  * - waits config.search.debounceMs after the last keystroke;
  * - every search term is its own query key, so a late answer for an old term can never replace
  *   the results of a newer one;
- * - when the term changes, TanStack Query aborts the old request through `signal`.
+ * - when the term changes, TanStack Query aborts the old request through `signal`;
+ * - while the new term loads, the previous results stay on screen (`isPlaceholderData`)
+ *   instead of the list disappearing on every keystroke;
+ * - districts go after places (rankCities).
  */
 export function useCitySearch(input: string) {
   const current = normalizeQuery(input);
@@ -19,6 +23,8 @@ export function useCitySearch(input: string) {
     queryKey: ['geocoding', term],
     queryFn: ({ signal }) => searchCities(term, signal),
     enabled: isSearchableQuery(term),
+    placeholderData: keepPreviousData,
+    select: rankCities,
   });
 
   return {

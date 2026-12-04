@@ -33,12 +33,14 @@ export function CitySearch({ onSelect, emptyHint }: CitySearchProps) {
   const isEmpty = input.trim() === '';
   const cities = isSearchable ? query.data : undefined;
   const showError = isSearchable && query.isError;
+  // Results of the previous term, kept while the new one loads: shown dimmed, never as "not found".
+  const isStale = query.isPlaceholderData;
 
   let status = '';
   if (isEmpty) status = emptyHint ?? '';
   else if (!isSearchable) status = t.search.tooShort;
   else if (showError) status = '';
-  else if (cities === undefined) status = t.search.searching;
+  else if (cities === undefined || isStale) status = t.search.searching;
   else if (cities.length > 0) status = formatCount(cities.length, t.search.found);
 
   return (
@@ -76,7 +78,7 @@ export function CitySearch({ onSelect, emptyHint }: CitySearchProps) {
         />
       )}
 
-      {cities?.length === 0 && (
+      {cities?.length === 0 && !isStale && (
         <div className={styles.notFound}>
           <p className={styles.notFoundTitle}>
             {formatMessage(t.search.notFound, { query: term })}
@@ -85,7 +87,9 @@ export function CitySearch({ onSelect, emptyHint }: CitySearchProps) {
         </div>
       )}
 
-      {cities !== undefined && cities.length > 0 && <CityList cities={cities} onSelect={select} />}
+      {cities !== undefined && cities.length > 0 && (
+        <CityList cities={cities} onSelect={select} isStale={isStale} />
+      )}
     </section>
   );
 }
@@ -93,13 +97,19 @@ export function CitySearch({ onSelect, emptyHint }: CitySearchProps) {
 function CityList({
   cities,
   onSelect,
+  isStale,
 }: {
   cities: readonly City[];
   onSelect: (city: City) => void;
+  isStale: boolean;
 }) {
   const ambiguous = ambiguousCityIds(cities);
   return (
-    <ul className={styles.results} aria-label={t.search.resultsLabel}>
+    <ul
+      className={isStale ? `${styles.results} ${styles.stale}` : styles.results}
+      aria-label={t.search.resultsLabel}
+      aria-busy={isStale}
+    >
       {cities.map((city) => (
         <li key={city.id}>
           <button type="button" className={styles.result} onClick={() => onSelect(city)}>

@@ -13,7 +13,15 @@ describe('formatCoordinates', () => {
 });
 
 describe('cityDetails', () => {
-  const city = { id: 1, name: 'X', latitude: 0, longitude: 0, timezone: 'UTC', countryCode: 'UA' };
+  const city = {
+    id: 1,
+    name: 'X',
+    latitude: 0,
+    longitude: 0,
+    timezone: 'UTC',
+    countryCode: 'UA',
+    featureCode: 'PPL',
+  };
 
   it('joins region and country', () => {
     expect(cityDetails({ ...city, admin1: 'Сумська область', country: 'Україна' })).toBe(

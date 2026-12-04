@@ -52,6 +52,8 @@
 
   /* Motion */
   --duration-fast: 150ms;
+  /* Old results while new ones load: visibly outdated, still readable */
+  --opacity-stale: 0.55;
 
   /* Layout */
   --tap-target-min: 44px;

@@ -36,6 +36,7 @@ describe('searchCities', () => {
       timezone: 'Europe/Kyiv',
       country: 'Україна',
       countryCode: 'UA',
+      featureCode: 'PPLC',
       admin1: 'Місто Київ',
     });
   });

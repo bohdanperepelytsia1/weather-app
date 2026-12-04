@@ -58,6 +58,11 @@
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
   overflow: hidden;
+  transition: opacity var(--duration-fast) ease-out;
+}
+
+.stale {
+  opacity: var(--opacity-stale);
 }
 
 .results li + li {
@@ -98,6 +103,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .results,
   .result {
     transition: none;
   }

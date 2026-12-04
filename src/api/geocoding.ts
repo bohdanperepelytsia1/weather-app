@@ -66,5 +66,6 @@ function toCity(item: unknown): City | undefined {
     country: optionalString(item, 'country'),
     countryCode: optionalString(item, 'country_code'),
     admin1: optionalString(item, 'admin1'),
+    featureCode: optionalString(item, 'feature_code'),
   };
 }

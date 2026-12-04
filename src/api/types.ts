@@ -16,6 +16,8 @@ export interface City {
   countryCode: string | undefined;
   /** First-level region: oblast, state. Distinguishes cities with the same name. */
   admin1: string | undefined;
+  /** GeoNames feature code: PPLC capital, PPL city or village, PPLX part of a city, … */
+  featureCode: string | undefined;
 }
 
 export interface Coordinates {
