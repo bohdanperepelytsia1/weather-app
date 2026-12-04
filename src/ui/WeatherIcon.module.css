@@ -1,0 +1,22 @@
+.icon {
+  flex-shrink: 0;
+  stroke-width: var(--icon-stroke);
+}
+
+.md {
+  width: var(--icon-size-md);
+  height: var(--icon-size-md);
+}
+
+.lg {
+  width: var(--icon-size-lg);
+  height: var(--icon-size-lg);
+}
+
+.sunny {
+  color: var(--color-sun);
+}
+
+.neutral {
+  color: var(--color-text-muted);
+}

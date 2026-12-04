@@ -1,0 +1,32 @@
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.block {
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  animation: pulse var(--duration-pulse) ease-in-out infinite;
+}
+
+.card {
+  height: var(--skeleton-card-height);
+  margin-bottom: var(--space-4);
+}
+
+.row {
+  height: var(--skeleton-row-height);
+}
+
+@keyframes pulse {
+  50% {
+    opacity: var(--opacity-stale);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .block {
+    animation: none;
+  }
+}

@@ -1,0 +1,34 @@
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import { placeSearch, readPlace, type Place } from './placeUrl';
+
+const NAVIGATION_EVENT = 'weather:navigate';
+
+function subscribe(onChange: () => void): () => void {
+  window.addEventListener('popstate', onChange);
+  window.addEventListener(NAVIGATION_EVENT, onChange);
+  return () => {
+    window.removeEventListener('popstate', onChange);
+    window.removeEventListener(NAVIGATION_EVENT, onChange);
+  };
+}
+
+const getSearch = () => window.location.search;
+
+/**
+ * The place from the URL, and a way to choose another one.
+ * Choosing pushes a history entry, so Back returns to the previous city.
+ */
+export function usePlace(): [Place | undefined, (place: Place) => void] {
+  // The search string is a primitive: equal strings mean no re-render.
+  const search = useSyncExternalStore(subscribe, getSearch);
+  const place = useMemo(() => readPlace(search), [search]);
+
+  const choose = useCallback((next: Place) => {
+    const nextSearch = placeSearch(next);
+    if (nextSearch === window.location.search) return;
+    window.history.pushState(null, '', `${window.location.pathname}${nextSearch}`);
+    window.dispatchEvent(new Event(NAVIGATION_EVENT));
+  }, []);
+
+  return [place, choose];
+}

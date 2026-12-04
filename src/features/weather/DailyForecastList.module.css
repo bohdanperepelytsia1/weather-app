@@ -1,0 +1,87 @@
+.heading {
+  margin: var(--space-6) 0 var(--space-2);
+  font-size: var(--font-size-md);
+}
+
+.days {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.day {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  grid-template-areas:
+    'date icon temps'
+    'meta meta meta';
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.day + .day {
+  border-top: 1px solid var(--color-border);
+}
+
+.date {
+  grid-area: date;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.dayLabel {
+  font-weight: var(--font-weight-bold);
+}
+
+.dayMonth {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.temperatures {
+  grid-area: temps;
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.max {
+  min-width: var(--temperature-column);
+  font-weight: var(--font-weight-bold);
+  text-align: right;
+}
+
+.min {
+  min-width: var(--temperature-column);
+  color: var(--color-text-muted);
+  text-align: right;
+}
+
+.meta {
+  grid-area: meta;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.metaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.metaIcon {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+  stroke-width: var(--icon-stroke);
+}

@@ -18,3 +18,7 @@
   margin: var(--space-1) 0 0;
   color: var(--color-text-muted);
 }
+
+.weather {
+  margin-top: var(--space-4);
+}

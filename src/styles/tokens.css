@@ -22,6 +22,7 @@
   --color-accent-contrast: #ffffff;
   --color-danger: #c62828;
   --color-focus: #1f6feb;
+  --color-sun: #b86e00; /* sunny weather icons: 4:1 against surface */
 
   /* Typography: system stack only (CSP allows fonts from 'self' only) */
   --font-family:
@@ -35,6 +36,7 @@
   --font-weight-regular: 400;
   --font-weight-bold: 600;
   --line-height: 1.5;
+  --line-height-tight: 1;
 
   /* Spacing */
   --space-1: 0.25rem;
@@ -50,14 +52,26 @@
   --shadow-card: 0 1px 3px rgb(0 0 0 / 8%), 0 4px 12px rgb(0 0 0 / 6%);
   --focus-ring: 0 0 0 3px var(--color-focus);
 
+  /* Icons */
+  --icon-size-sm: 1rem;
+  --icon-size-md: 1.75rem;
+  --icon-size-lg: 4rem;
+  --icon-stroke: 1.75;
+
   /* Motion */
   --duration-fast: 150ms;
+  --duration-pulse: 1.6s;
   /* Old results while new ones load: visibly outdated, still readable */
   --opacity-stale: 0.55;
 
   /* Layout */
   --tap-target-min: 44px;
   --content-max-width: 720px;
+  /* Fits "−22°": keeps max/min temperatures aligned from row to row */
+  --temperature-column: 2.75rem;
+  /* Loading placeholders: close to the real heights, so the page does not jump */
+  --skeleton-card-height: 13rem;
+  --skeleton-row-height: 4.5rem;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -73,6 +87,7 @@
     --color-accent-contrast: #0f131a;
     --color-danger: #ff6b6b;
     --color-focus: #58a6ff;
+    --color-sun: #f2b13c;
     --shadow-card: 0 1px 3px rgb(0 0 0 / 40%);
   }
 }

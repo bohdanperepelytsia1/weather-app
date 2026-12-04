@@ -3,32 +3,49 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import type { City } from '../api/types';
 import { CitySearch } from '../features/search/CitySearch';
 import { cityDetails } from '../features/search/cityLabel';
+import { WeatherPanel } from '../features/weather/WeatherPanel';
 import { t } from '../i18n';
+import { formatMessage } from '../i18n/format';
 import { Layout } from '../ui/Layout';
+import { placeFromCity } from './placeUrl';
 import { createQueryClient } from './queryClient';
+import { usePlace } from './usePlace';
 import styles from './App.module.css';
 
 export function App() {
   const [queryClient] = useState(createQueryClient);
-  // Stage 6 moves the selected city into the URL and shows its weather here.
-  const [city, setCity] = useState<City>();
+  const [place, choosePlace] = usePlace();
   const headingRef = useRef<HTMLHeadingElement>(null);
+  // Focus moves only after a choice in the list, never on page load or Back.
+  const focusAfterChoice = useRef(false);
 
-  // The chosen result disappears with the list: move focus to what replaced it.
+  const handleSelect = (city: City) => {
+    focusAfterChoice.current = true;
+    choosePlace(placeFromCity(city, cityDetails(city)));
+  };
+
   useEffect(() => {
-    if (city) headingRef.current?.focus();
-  }, [city]);
+    if (place && focusAfterChoice.current) headingRef.current?.focus();
+    focusAfterChoice.current = false;
+  }, [place]);
+
+  useEffect(() => {
+    document.title = place ? formatMessage(t.app.documentTitle, { city: place.name }) : t.app.title;
+  }, [place]);
 
   return (
     <QueryClientProvider client={queryClient}>
       <Layout>
-        <CitySearch onSelect={setCity} emptyHint={city ? undefined : t.app.searchHint} />
-        {city && (
+        <CitySearch onSelect={handleSelect} emptyHint={place ? undefined : t.app.searchHint} />
+        {place && (
           <section className={styles.city} aria-labelledby="city-heading">
             <h2 id="city-heading" ref={headingRef} tabIndex={-1} className={styles.cityName}>
-              {city.name}
+              {place.name}
             </h2>
-            <p className={styles.cityDetails}>{cityDetails(city)}</p>
+            {place.region !== '' && <p className={styles.cityDetails}>{place.region}</p>}
+            <div className={styles.weather}>
+              <WeatherPanel coordinates={place} />
+            </div>
           </section>
         )}
       </Layout>

@@ -1,4 +1,8 @@
+import type { AppConfig } from '../config';
+import type { CompassPoint } from '../domain/wind';
 import type { WeatherCode } from '../domain/weatherCodes';
+
+type Units = AppConfig['forecast']['units'];
 
 /** All user-facing texts. Components must not contain UI strings. */
 export const uk = {
@@ -7,6 +11,7 @@ export const uk = {
     title: 'Погода',
     tagline: 'Погода зараз і прогноз на тиждень',
     searchHint: 'Знайдіть місто, щоб побачити погоду.',
+    documentTitle: '{city} · Погода',
   },
   search: {
     label: 'Місто',
@@ -47,6 +52,48 @@ export const uk = {
   time: {
     today: 'Сьогодні',
     tomorrow: 'Завтра',
+  },
+  forecast: {
+    loading: 'Завантажую погоду…',
+    errorTitle: 'Не вдалося завантажити погоду',
+    now: 'Зараз',
+    asOf: 'Станом на {time} за місцевим часом',
+    feelsLike: 'Відчувається як {value}',
+    humidity: 'Вологість',
+    wind: 'Вітер',
+    precipitation: 'Опади',
+    // Plural forms for Intl.PluralRules('uk-UA'): 1 день, 3 дні, 7 днів.
+    title: {
+      one: 'Прогноз на {count} день',
+      few: 'Прогноз на {count} дні',
+      many: 'Прогноз на {count} днів',
+      other: 'Прогноз на {count} дня',
+    },
+    maxTemperature: 'Максимум',
+    minTemperature: 'Мінімум',
+    precipitationChance: 'Ймовірність опадів',
+    sunrise: 'Схід сонця',
+    sunset: 'Захід сонця',
+    polarNight: 'Полярна ніч',
+    polarDay: 'Полярний день',
+    noValue: '—',
+    // Direction the wind blows from.
+    windFrom: {
+      n: 'північний',
+      ne: 'північно-східний',
+      e: 'східний',
+      se: 'південно-східний',
+      s: 'південний',
+      sw: 'південно-західний',
+      w: 'західний',
+      nw: 'північно-західний',
+    } satisfies Record<CompassPoint, string>,
+  },
+  // Labels for the units chosen in config.forecast.units: changing a unit there without a label
+  // here does not compile.
+  units: {
+    windSpeed: { kmh: 'км/год' } satisfies Record<Units['windSpeed'], string>,
+    precipitation: { mm: 'мм' } satisfies Record<Units['precipitation'], string>,
   },
   weather: {
     // Wording follows Ukrainian weather reports: "мряка" for drizzle, "злива" for rain showers.
