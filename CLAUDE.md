@@ -4,7 +4,7 @@
 
 ## Стек і команди
 
-Vite + React + TypeScript (strict), TanStack Query + persist-client, vite-plugin-pwa, Vitest + Testing Library, ESLint + Prettier. Node 24 LTS (`.nvmrc`).
+Vite + React + TypeScript (strict), TanStack Query + persist-client, lucide-react (іконки, вбудовуються в збірку), vite-plugin-pwa, Vitest + Testing Library, ESLint + Prettier. Node 24 LTS (`.nvmrc`).
 
 ```bash
 npm ci              # встановлення залежностей
@@ -45,7 +45,8 @@ npm run format:check
 - `src/features/*`: UI-фічі. Дані отримують через хуки TanStack Query, а не через `fetch` у компонентах.
 - `src/ui/`: спільні компоненти (`ErrorState`, `Skeleton`, `Layout`, `OfflineBanner`).
 - `src/app/`: query client, persister, реєстрація service worker, синхронізація стану з URL.
-- Стан обраного міста живе в URL (`?lat=&lon=&name=`), а не лише в пам'яті.
+- Стан обраного міста живе в URL (`?lat=&lon=&name=&region=`), а не лише в пам'яті: читання й запис лише через `src/app/placeUrl.ts` і `usePlace`. `region` потрібен, бо однакових назв багато, і посилання має однозначно вказувати місце. Вибір міста додає запис в історію (кнопка «Назад» працює), зламане посилання означає «місто не вибране», а не помилку. Координати округлюються до 4 знаків, щоб одне місце мало один ключ кешу прогнозу.
+- Іконки погоди — лише через `WeatherIcon` з `src/ui/`: кожен тип іконки з `domain/weatherCodes` має зображення, інакше код не скомпілюється. Іконки декоративні (`aria-hidden`), погода завжди написана й текстом.
 - Власного бекенду немає. Не додавай сервер, проксі чи SSR без явного запиту.
 
 ## Правила, які легко порушити
