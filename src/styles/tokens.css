@@ -139,6 +139,8 @@
   /* The chosen forecast day: a bar on its edge, so not by color alone */
   --selected-bar-width: 4px;
   --brand-icon-size: 1.5rem;
+  /* The faded edge of the hourly strip where more hours are hidden */
+  --fade-size: 2rem;
   --content-max-width: 720px;
   --content-max-width-wide: 1080px; /* desktop: current weather and forecast side by side */
   --current-column: 24rem;

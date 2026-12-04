@@ -63,6 +63,22 @@ describe('HourStrip arrows (for a mouse)', () => {
     expect(later).not.toBeVisible();
   });
 
+  it('fade the edges only where hours are hidden behind them', () => {
+    const { scroller } = setup();
+
+    layOut(scroller, 0);
+    expect(scroller).toHaveAttribute('data-at-start');
+    expect(scroller).not.toHaveAttribute('data-at-end');
+
+    layOut(scroller, 350);
+    expect(scroller).not.toHaveAttribute('data-at-start');
+    expect(scroller).not.toHaveAttribute('data-at-end');
+
+    layOut(scroller, 700);
+    expect(scroller).not.toHaveAttribute('data-at-start');
+    expect(scroller).toHaveAttribute('data-at-end');
+  });
+
   it('scroll by most of the visible width', () => {
     const { scroller, later, earlier } = setup();
     const scrollBy = vi.spyOn(scroller, 'scrollBy');

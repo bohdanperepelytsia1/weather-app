@@ -28,7 +28,8 @@ const EDGE_TOLERANCE_PX = 1;
 
 /**
  * Hours as a strip that scrolls sideways: by touch, trackpad, keyboard (the strip is
- * focusable), and with a mouse by the arrows on its edges.
+ * focusable), and with a mouse by the arrows on its edges. The edges fade where more hours are
+ * hidden, so the strip shows it scrolls without a system scrollbar.
  */
 export function HourStrip({ hours, cityNow, labelledBy, dayLabels = false }: HourStripProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -78,6 +79,8 @@ export function HourStrip({ hours, cityNow, labelledBy, dayLabels = false }: Hou
         aria-labelledby={labelledBy}
         tabIndex={0}
         onScroll={measure}
+        data-at-start={edges.start || undefined}
+        data-at-end={edges.end || undefined}
       >
         <ol className={styles.hours}>
           {hours.map((hour, index) => {

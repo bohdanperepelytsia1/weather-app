@@ -1,6 +1,17 @@
+/* The card: arrows (with a mouse) on its sides, the scrolling hours between them. */
 .strip {
   position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
   animation: strip-in var(--duration-enter) ease-out;
+}
+
+/* The scroller is the focusable part; its ring goes on the card, the edges fade inside. */
+.strip:has(> .scroller:focus-visible) {
+  box-shadow: var(--focus-ring);
 }
 
 @keyframes strip-in {
@@ -13,16 +24,46 @@
   /* Contains the absolutely positioned .visually-hidden texts: without it they escape the
      overflow and widen the whole page by the length of the strip. */
   position: relative;
+  flex: 1;
+  min-width: 0;
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
   scroll-snap-type: x proximity;
   /* Same as the list's padding: snapping to the first hour is then scroll position 0, and the
      "earlier" arrow does not show at the very start. */
   scroll-padding-inline: var(--space-1);
-  scrollbar-width: thin;
+  /* No system scrollbar: touch, trackpad, keyboard and the arrows scroll it, the faded edges
+     show there is more. */
+  scrollbar-width: none;
+
+  /* An edge fades only where hours are hidden behind it. The mask uses only the alpha of
+     currentcolor (opaque): the hours show through it, the card shows at the faded edge. */
+  --fade-start: var(--fade-size);
+  --fade-end: var(--fade-size);
+
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    currentcolor var(--fade-start),
+    currentcolor calc(100% - var(--fade-end)),
+    transparent
+  );
+}
+
+.scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.scroller:focus-visible {
+  box-shadow: none;
+}
+
+.scroller[data-at-start] {
+  --fade-start: 0rem;
+}
+
+.scroller[data-at-end] {
+  --fade-end: 0rem;
 }
 
 .hours {
@@ -75,28 +116,26 @@
   font-size: var(--font-size-sm);
 }
 
-/* Arrows: only where there is a mouse, and only towards hours that are out of view. */
+/* Arrows: only where there is a mouse. They sit beside the hours, never over them. */
 .arrow {
   display: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .arrow {
-    position: absolute;
-    top: 50%;
     display: inline-flex;
+    flex-shrink: 0;
     align-items: center;
     justify-content: center;
     width: var(--tap-target-min);
     height: var(--tap-target-min);
+    margin: 0 var(--space-1);
     padding: 0;
-    border: 1px solid var(--color-border-strong);
+    border: none;
     border-radius: var(--radius-round);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-card);
+    background: transparent;
     color: var(--color-text);
     cursor: pointer;
-    transform: translateY(-50%);
     transition: background-color var(--duration-fast) ease-out;
   }
 
@@ -104,16 +143,14 @@
     background: var(--color-surface-hover);
   }
 
+  /* Nothing more that way: the arrow goes, its place stays (the hours do not jump). */
   .arrow[hidden] {
-    display: none;
+    display: inline-flex;
+    visibility: hidden;
   }
 
   .previous {
-    left: calc(-1 * var(--space-3));
-  }
-
-  .next {
-    right: calc(-1 * var(--space-3));
+    order: -1;
   }
 }
 
