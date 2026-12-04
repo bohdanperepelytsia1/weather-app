@@ -41,6 +41,7 @@
   /* Typography: system stack only (CSP allows fonts from 'self' only) */
   --font-family:
     system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+  --font-size-xs: 0.75rem; /* fine print only (the data attribution), never below 12px */
   --font-size-sm: 0.875rem;
   --font-size-md: 1rem;
   --font-size-lg: 1.25rem;
@@ -85,11 +86,15 @@
 
   /* Layout */
   --tap-target-min: 44px;
+  /* Above the page: the search results drop over the weather */
+  --z-dropdown: 10;
+  --search-max-width: 32rem;
   --dialog-max-width: 34rem;
   /* The settings sheet on a phone: room above it shows it is over the page */
   --sheet-max-height: 85dvh;
   /* The chosen forecast day: a bar on its edge, so not by color alone */
   --selected-bar-width: 4px;
+  --brand-icon-size: 1.5rem;
   --content-max-width: 720px;
   --content-max-width-wide: 1080px; /* desktop: current weather and forecast side by side */
   --current-column: 24rem;

@@ -10,37 +10,85 @@
   padding-right: max(var(--space-4), env(safe-area-inset-right));
 }
 
+/* Phones: name and settings in one row, the search under them. */
 .header {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'brand actions'
+    'search search';
   align-items: center;
-  justify-content: space-between;
-  column-gap: var(--space-3);
-  margin-bottom: var(--space-3);
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-2);
 }
 
-/* The app name is a quiet label: the city and its temperature are what the screen is about. */
+.brand {
+  grid-area: brand;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.brandIcon {
+  flex-shrink: 0;
+  width: var(--brand-icon-size);
+  height: var(--brand-icon-size);
+  color: var(--color-accent);
+  stroke-width: var(--icon-stroke);
+}
+
+/* A small name: the city and its temperature are what the screen is about. */
 .title {
   margin: 0;
-  color: var(--color-text-muted);
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-bold);
+}
+
+.search {
+  grid-area: search;
+  min-width: 0;
+}
+
+.actions {
+  grid-area: actions;
+  display: flex;
+  align-items: center;
 }
 
 .main {
   flex: 1;
 }
 
+/* The data attribution the licence asks for: small and quiet, still readable (muted 4.5:1). */
 .footer {
   margin-top: var(--space-8);
   padding-bottom: env(safe-area-inset-bottom);
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
+}
+
+.footer a {
+  color: inherit;
 }
 
 @media (min-width: 600px) {
   .layout {
-    padding: var(--space-8) var(--space-6);
+    padding: var(--space-6);
+  }
+
+  /* One row: name, search, settings. The search results drop over the page. */
+  .header {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'brand search actions';
+    column-gap: var(--space-6);
+    margin-bottom: var(--space-4);
+  }
+
+  .search {
+    justify-self: center;
+    width: 100%;
+    max-width: var(--search-max-width);
   }
 }
 

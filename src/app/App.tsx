@@ -47,9 +47,9 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <SettingsProvider>
         <FavoritesProvider>
-          <Layout headerActions={<SettingsMenu />}>
+          <Layout search={<CitySearch onSelect={handleSelect} />} headerActions={<SettingsMenu />}>
             <OfflineBanner />
-            <CitySearch onSelect={handleSelect} emptyHint={place ? undefined : t.app.searchHint} />
+            {!place && <p className={styles.hint}>{t.app.searchHint}</p>}
             <FavoritesList current={place} onChoose={choose} />
             {place && (
               <section className={styles.city} aria-labelledby="city-heading">

@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent, type KeyboardEvent } from 'react';
 import type { City } from '../../api/types';
 import { ambiguousCityIds } from '../../domain/cities';
 import { t } from '../../i18n';
@@ -10,11 +10,13 @@ import styles from './CitySearch.module.css';
 
 interface CitySearchProps {
   onSelect: (city: City) => void;
-  /** Shown under the empty field, e.g. while no city is chosen yet. */
-  emptyHint?: string | undefined;
 }
 
-export function CitySearch({ onSelect, emptyHint }: CitySearchProps) {
+/**
+ * The search field (in the header) and what it found. On phones the results push the page
+ * down; from the tablet width they drop over it, under the field.
+ */
+export function CitySearch({ onSelect }: CitySearchProps) {
   const [input, setInput] = useState('');
   const { term, isSearchable, query, flush } = useCitySearch(input);
   const inputId = useId();
@@ -30,6 +32,11 @@ export function CitySearch({ onSelect, emptyHint }: CitySearchProps) {
     setInput('');
   };
 
+  // Escape closes the results by clearing the field (only some browsers do it themselves).
+  const clearOnEscape = (event: KeyboardEvent) => {
+    if (event.key === 'Escape' && input !== '') setInput('');
+  };
+
   const isEmpty = input.trim() === '';
   const cities = isSearchable ? query.data : undefined;
   const showError = isSearchable && query.isError;
@@ -37,7 +44,7 @@ export function CitySearch({ onSelect, emptyHint }: CitySearchProps) {
   const isStale = query.isPlaceholderData;
 
   let status = '';
-  if (isEmpty) status = emptyHint ?? '';
+  if (isEmpty) status = '';
   else if (!isSearchable) status = t.search.tooShort;
   else if (showError) status = '';
   else if (cities === undefined || isStale) status = t.search.searching;
@@ -46,7 +53,8 @@ export function CitySearch({ onSelect, emptyHint }: CitySearchProps) {
   return (
     <section className={styles.search}>
       <form role="search" onSubmit={handleSubmit}>
-        <label className={styles.label} htmlFor={inputId}>
+        {/* The placeholder shows what to type; the label is for screen readers. */}
+        <label className="visually-hidden" htmlFor={inputId}>
           {t.search.label}
         </label>
         <input
@@ -62,34 +70,37 @@ export function CitySearch({ onSelect, emptyHint }: CitySearchProps) {
           spellCheck={false}
           enterKeyHint="search"
           aria-describedby={statusId}
+          onKeyDown={clearOnEscape}
         />
       </form>
 
-      <p id={statusId} className={styles.status} role="status">
-        {status}
-      </p>
+      <div className={styles.popup}>
+        <p id={statusId} className={styles.status} role="status">
+          {status}
+        </p>
 
-      {showError && (
-        <ErrorState
-          title={t.search.errorTitle}
-          error={query.error}
-          onRetry={() => void query.refetch()}
-          isRetrying={query.isFetching}
-        />
-      )}
+        {showError && (
+          <ErrorState
+            title={t.search.errorTitle}
+            error={query.error}
+            onRetry={() => void query.refetch()}
+            isRetrying={query.isFetching}
+          />
+        )}
 
-      {cities?.length === 0 && !isStale && (
-        <div className={styles.notFound}>
-          <p className={styles.notFoundTitle}>
-            {formatMessage(t.search.notFound, { query: term })}
-          </p>
-          <p className={styles.notFoundHint}>{t.search.notFoundHint}</p>
-        </div>
-      )}
+        {cities?.length === 0 && !isStale && (
+          <div className={styles.notFound}>
+            <p className={styles.notFoundTitle}>
+              {formatMessage(t.search.notFound, { query: term })}
+            </p>
+            <p className={styles.notFoundHint}>{t.search.notFoundHint}</p>
+          </div>
+        )}
 
-      {cities !== undefined && cities.length > 0 && (
-        <CityList cities={cities} onSelect={select} isStale={isStale} />
-      )}
+        {cities !== undefined && cities.length > 0 && (
+          <CityList cities={cities} onSelect={select} isStale={isStale} />
+        )}
+      </div>
     </section>
   );
 }

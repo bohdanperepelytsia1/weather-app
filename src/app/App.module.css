@@ -1,3 +1,9 @@
+/* No city yet: a calm pointer to the search field. */
+.hint {
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-muted);
+}
+
 .city {
   margin-top: var(--space-4);
 }
