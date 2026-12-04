@@ -1,0 +1,33 @@
+.error {
+  padding: var(--space-4);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.title {
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-danger);
+}
+
+.message {
+  margin: var(--space-1) 0 var(--space-3);
+}
+
+.retry {
+  min-height: var(--tap-target-min);
+  padding: 0 var(--space-4);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+  transition: opacity var(--duration-fast) ease-out;
+}
+
+.retry[aria-disabled='true'] {
+  opacity: 0.7;
+  cursor: progress;
+}

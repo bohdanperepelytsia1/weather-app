@@ -1,0 +1,20 @@
+.city {
+  margin-top: var(--space-6);
+}
+
+.cityName {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+
+/* Focused only programmatically after a choice (tabIndex=-1): not a control, so no ring. */
+.cityName:focus,
+.cityName:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.cityDetails {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+}

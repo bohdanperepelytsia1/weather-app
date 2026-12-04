@@ -15,7 +15,9 @@
   --color-surface: #ffffff;
   --color-text: #14181f;
   --color-text-muted: #5a6474;
-  --color-border: #dde2ea;
+  --color-border: #dde2ea; /* dividers only, not control outlines */
+  --color-border-strong: #7a8496; /* control outlines: 3:1 against surface and bg (WCAG 1.4.11) */
+  --color-surface-hover: #eef2f8;
   --color-accent: #1f6feb;
   --color-accent-contrast: #ffffff;
   --color-danger: #c62828;
@@ -48,6 +50,9 @@
   --shadow-card: 0 1px 3px rgb(0 0 0 / 8%), 0 4px 12px rgb(0 0 0 / 6%);
   --focus-ring: 0 0 0 3px var(--color-focus);
 
+  /* Motion */
+  --duration-fast: 150ms;
+
   /* Layout */
   --tap-target-min: 44px;
   --content-max-width: 720px;
@@ -60,6 +65,8 @@
     --color-text: #e8ecf2;
     --color-text-muted: #9aa4b5;
     --color-border: #2c3341;
+    --color-border-strong: #6e7a8f;
+    --color-surface-hover: #232a36;
     --color-accent: #58a6ff;
     --color-accent-contrast: #0f131a;
     --color-danger: #ff6b6b;
