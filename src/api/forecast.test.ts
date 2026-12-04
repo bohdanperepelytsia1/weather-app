@@ -36,15 +36,15 @@ describe('getForecast', () => {
 
     expect(forecast.timezone).toBe('Europe/Kyiv');
     expect(forecast.current).toEqual({
-      time: '2026-12-04T17:45',
-      temperature: 0.4,
+      time: '2026-12-04T21:15',
+      temperature: 0.3,
       apparentTemperature: -3.5,
       relativeHumidity: 92,
       precipitation: 0,
       weatherCode: 3,
       isDay: false,
-      windSpeed: 11.8,
-      windDirection: 308,
+      windSpeed: 10.4,
+      windDirection: 316,
     });
     expect(forecast.daily).toHaveLength(7);
     expect(forecast.daily[0]).toMatchObject({

@@ -1,5 +1,5 @@
 .city {
-  margin-top: var(--space-6);
+  margin-top: var(--space-4);
 }
 
 .cityHeader {
@@ -9,9 +9,11 @@
   gap: var(--space-2);
 }
 
+/* The largest text on the screen, together with the temperature. */
 .cityName {
   margin: 0;
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-xl);
+  line-height: var(--line-height-tight);
 }
 
 /* Focused only programmatically after a choice (tabIndex=-1): not a control, so no ring. */
@@ -21,11 +23,13 @@
   box-shadow: none;
 }
 
+/* Region and local time: two compact lines right under the name. */
 .cityDetails {
-  margin: var(--space-1) 0 0;
+  margin: var(--space-2) 0 0;
   color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
 }
 
 .weather {
-  margin-top: var(--space-4);
+  margin-top: 0;
 }

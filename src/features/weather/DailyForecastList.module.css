@@ -3,85 +3,146 @@
   font-size: var(--font-size-md);
 }
 
-.days {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* Next to the current weather card: tops aligned. */
+@media (min-width: 960px) {
+  .heading {
+    margin-top: 0;
+  }
+}
+
+/*
+ * The same minimum in every row (rows are separate grids), so the columns line up.
+ * Short of room (320px), the day name gives way, never the temperatures.
+ */
+.card {
+  --forecast-columns: minmax(0, var(--forecast-day-column)) var(--icon-size-md)
+    minmax(
+      calc(2 * var(--temperature-column) + var(--range-bar-min-width) + 2 * var(--space-2)),
+      1fr
+    );
+
   border-radius: var(--radius-md);
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
 }
 
+.days {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Same columns as a row, so "мін" and "макс" sit right above the numbers. */
+.captions {
+  display: grid;
+  grid-template-columns: var(--forecast-columns);
+  column-gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* "мін" over the minimum, "макс" over the maximum: the bar stretches between them. */
+.captionPair {
+  display: flex;
+  grid-column: 3;
+  justify-content: space-between;
+}
+
+.caption {
+  min-width: var(--temperature-column);
+  text-align: right;
+}
+
 .day {
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  /* Short of room (320px), the day name gives way, never the temperatures. */
+  grid-template-columns: var(--forecast-columns);
   grid-template-areas:
-    'date icon temps'
+    'day icon temps'
     'meta meta meta';
   align-items: center;
-  gap: var(--space-1) var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  gap: 0 var(--space-2);
+  padding: var(--space-3);
 }
 
 .day + .day {
   border-top: 1px solid var(--color-border);
 }
 
-.date {
-  grid-area: date;
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-}
-
 .dayLabel {
+  grid-area: day;
+  margin: 0;
+  overflow: hidden;
   font-weight: var(--font-weight-bold);
-}
-
-.dayMonth {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .temperatures {
   grid-area: temps;
   display: flex;
+  align-items: center;
   gap: var(--space-2);
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
 
+.min,
 .max {
+  flex-shrink: 0;
   min-width: var(--temperature-column);
-  font-weight: var(--font-weight-bold);
   text-align: right;
 }
 
 .min {
-  min-width: var(--temperature-column);
   color: var(--color-text-muted);
-  text-align: right;
 }
 
+.max {
+  font-weight: var(--font-weight-bold);
+}
+
+.track {
+  position: relative;
+  flex: 1;
+  min-width: var(--range-bar-min-width);
+  height: var(--range-bar-height);
+  border-radius: var(--range-bar-height);
+  background: var(--color-range-track);
+}
+
+.fill {
+  position: absolute;
+  inset-block: 0;
+  border-radius: inherit;
+  background: linear-gradient(to right, var(--range-from), var(--range-to));
+}
+
+/* One line, always: rows keep the same height and never break mid-row. */
 .meta {
   grid-area: meta;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  margin: 0;
+  margin: var(--space-1) 0 0;
+  overflow: hidden;
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-.metaItem {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
+/* The weather itself is the main part of the line: full text color, not grey. */
+.description {
+  color: var(--color-text);
+}
+
+.chance {
   font-variant-numeric: tabular-nums;
 }
 
 .metaIcon {
   width: var(--icon-size-sm);
   height: var(--icon-size-sm);
+  margin-inline-end: var(--space-1);
   stroke-width: var(--icon-stroke);
+  vertical-align: text-bottom;
 }

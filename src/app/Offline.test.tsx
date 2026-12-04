@@ -41,7 +41,7 @@ afterEach(() => {
 });
 
 const banner = () => screen.queryByText(t.offline.banner);
-const forecastLoaded = () => screen.findByText(t.forecast.now);
+const forecastLoaded = () => screen.findByRole('heading', { name: t.forecast.now });
 
 describe('without a network', () => {
   it('opening a city ends in a clear error, not an endless loader, and loads by itself later', async () => {

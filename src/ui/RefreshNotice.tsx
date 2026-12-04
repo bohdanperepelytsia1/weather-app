@@ -10,11 +10,12 @@ interface RefreshNoticeProps {
 
 /**
  * Quiet notice for a failed background refresh while older data stays on screen.
- * Not an alert: nothing is lost, the user can keep reading.
+ * Not an alert: nothing is lost, the user can keep reading. Put it inside a role="status"
+ * region that is already on the page: a region that appears with its text is often not read.
  */
 export function RefreshNotice({ message, onRetry, isRetrying }: RefreshNoticeProps) {
   return (
-    <div className={styles.notice} role="status">
+    <div className={styles.notice}>
       <p className={styles.message}>{message}</p>
       <button
         type="button"

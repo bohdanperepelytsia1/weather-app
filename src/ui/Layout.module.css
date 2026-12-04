@@ -11,18 +11,15 @@
 }
 
 .header {
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-3);
 }
 
+/* The app name is a quiet label: the city and its temperature are what the screen is about. */
 .title {
   margin: 0;
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-bold);
-}
-
-.tagline {
-  margin: var(--space-1) 0 0;
   color: var(--color-text-muted);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
 }
 
 .main {
@@ -39,5 +36,12 @@
 @media (min-width: 600px) {
   .layout {
     padding: var(--space-8) var(--space-6);
+  }
+}
+
+/* Wide screens: room for the current weather and the forecast side by side. */
+@media (min-width: 960px) {
+  .layout {
+    max-width: var(--content-max-width-wide);
   }
 }

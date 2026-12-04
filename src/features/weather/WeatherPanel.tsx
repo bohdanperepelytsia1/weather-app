@@ -12,6 +12,8 @@ import { DailyForecastList } from './DailyForecastList';
 import { useForecast } from './useForecast';
 import styles from './WeatherPanel.module.css';
 
+const UNKNOWN_DAYLIGHT = { kind: 'unknown' } as const;
+
 /**
  * Current weather and the daily forecast for one place.
  *
@@ -41,21 +43,37 @@ export function WeatherPanel({ coordinates }: { coordinates: Coordinates }) {
   // The city's clock, not the device's: Tokyo shows another hour than Kyiv.
   const cityNow = nowInTimeZone(forecast.timezone, now);
   return (
-    <>
+    <div className={styles.panel}>
       <p className={styles.localTime}>
         {formatMessage(t.forecast.localTime, { time: cityNow.time })}
       </p>
-      {query.isError && (
-        <RefreshNotice
-          message={formatMessage(t.forecast.refreshFailed, {
-            moment: formatMoment(query.dataUpdatedAt, forecast.timezone, t.locale),
-          })}
-          onRetry={retry}
-          isRetrying={query.isFetching}
+      {/* Always present, so the notice is announced when it appears. */}
+      <div className={styles.notice} role="status">
+        {query.isError && (
+          <RefreshNotice
+            message={formatMessage(t.forecast.refreshFailed, {
+              moment: formatMoment(query.dataUpdatedAt, forecast.timezone, t.locale),
+            })}
+            onRetry={retry}
+            isRetrying={query.isFetching}
+          />
+        )}
+      </div>
+      <div className={styles.current}>
+        <CurrentWeather
+          current={forecast.current}
+          daylight={
+            forecast.daily.find((day) => day.date === cityNow.date)?.daylight ?? UNKNOWN_DAYLIGHT
+          }
         />
-      )}
-      <CurrentWeather current={forecast.current} />
-      <DailyForecastList days={forecast.daily} cityToday={cityNow.date} />
-    </>
+      </div>
+      <div className={styles.forecast}>
+        <DailyForecastList
+          days={forecast.daily}
+          cityToday={cityNow.date}
+          temperatureUnit={config.forecast.units.temperature}
+        />
+      </div>
+    </div>
   );
 }

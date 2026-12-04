@@ -27,7 +27,7 @@
   list-style: none;
 }
 
-.undo,
+.status,
 .warning {
   grid-column: 1 / -1;
 }

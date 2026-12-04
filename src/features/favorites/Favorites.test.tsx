@@ -92,6 +92,10 @@ describe('favorites', () => {
   it('removing with the keyboard is immediate, moves focus to Undo, and Undo restores the position', () => {
     localStorage.setItem(KEY, JSON.stringify([kyiv, lviv, odesa]));
     render(<App />);
+    // The live region is there before the offer, so the offer is announced.
+    expect(
+      within(screen.getByRole('region', { name: t.favorites.title })).getByRole('status'),
+    ).toBeEmptyDOMElement();
 
     // detail 0: activated with Enter or Space, not a pointer.
     fireEvent.click(removeButton('Львів'), { detail: 0 });

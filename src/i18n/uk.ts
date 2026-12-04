@@ -9,7 +9,6 @@ export const uk = {
   locale: 'uk-UA',
   app: {
     title: 'Погода',
-    tagline: 'Погода зараз і прогноз на тиждень',
     searchHint: 'Знайдіть місто, щоб побачити погоду.',
     documentTitle: '{city} · Погода',
   },
@@ -90,11 +89,15 @@ export const uk = {
     },
     maxTemperature: 'Максимум',
     minTemperature: 'Мінімум',
+    minCaption: 'мін',
+    maxCaption: 'макс',
     precipitationChance: 'Ймовірність опадів',
     sunrise: 'Схід сонця',
     sunset: 'Захід сонця',
     polarNight: 'Полярна ніч',
     polarDay: 'Полярний день',
+    daylight: 'Схід і захід сонця',
+    daylightRange: '{sunrise} – {sunset}',
     noValue: '—',
     // Direction the wind blows from.
     windFrom: {

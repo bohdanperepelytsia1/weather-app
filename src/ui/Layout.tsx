@@ -11,7 +11,6 @@ export function Layout({ children }: LayoutProps) {
     <div className={styles.layout}>
       <header className={styles.header}>
         <h1 className={styles.title}>{t.app.title}</h1>
-        <p className={styles.tagline}>{t.app.tagline}</p>
       </header>
       <main className={styles.main}>{children}</main>
       <footer className={styles.footer}>

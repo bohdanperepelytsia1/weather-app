@@ -28,9 +28,12 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
-const dayRows = async () => {
-  const list = await screen.findByRole('list');
-  return within(list).getAllByRole('listitem');
+/** Rows of the daily forecast. */
+const dayRows = async (days = 7) => {
+  const heading = await screen.findByRole('heading', { name: `Прогноз на ${days} днів` });
+  const section = heading.closest('section');
+  if (!section) throw new Error('no forecast section');
+  return within(section).getAllByRole('listitem');
 };
 
 describe('WeatherPanel', () => {
@@ -65,10 +68,12 @@ describe('WeatherPanel', () => {
     // Humidity, wind, precipitation; units are joined with a no-break space.
     expect([...now.querySelectorAll('dd')].map((dd) => dd.textContent)).toEqual([
       '92%',
-      '12 км/год, північно-західний',
+      '10 км/год, північно-західний',
       '0 мм',
+      // Today's sun, once, instead of a sunrise and sunset in every forecast row.
+      '07:40 – 15:55',
     ]);
-    expect(card.getByText('Станом на 17:45 за місцевим часом')).toBeInTheDocument();
+    expect(card.getByText('Станом на 21:15 за місцевим часом')).toBeInTheDocument();
   });
 
   it('lists 7 days, labelled relative to the city date', async () => {
@@ -78,14 +83,14 @@ describe('WeatherPanel', () => {
     expect(await screen.findByRole('heading', { name: 'Прогноз на 7 днів' })).toBeInTheDocument();
     const rows = await dayRows();
     expect(rows).toHaveLength(7);
-    expect(rows[0]).toHaveTextContent('Сьогодні4 грудня');
-    expect(rows[1]).toHaveTextContent('Завтра5 грудня');
-    expect(rows[2]).toHaveTextContent('Неділя6 грудня');
-    // Max and min are named for screen readers, not only shown as two bare numbers.
-    expect(rows[0]).toHaveTextContent('Максимум 2°, Мінімум −2°');
-    expect(rows[0]).toHaveTextContent('Ймовірність опадів 58%');
-    expect(rows[0]).toHaveTextContent('Схід сонця 07:40');
-    expect(rows[0]).toHaveTextContent('Захід сонця 15:55');
+    expect(rows[0]).toHaveTextContent(/^Сьогодні/);
+    expect(rows[1]).toHaveTextContent(/^Завтра/);
+    expect(rows[2]).toHaveTextContent(/^Неділя/);
+    // Min and max are named for screen readers, not only shown as two bare numbers.
+    expect(rows[0]).toHaveTextContent('Мінімум −2°, Максимум 2°');
+    expect(rows[0]).toHaveTextContent('4 грудня · Дрібний сніг · Ймовірність опадів 58%');
+    // Sunrise and sunset change by a minute a day: not repeated in every row.
+    rows.forEach((row) => expect(row).not.toHaveTextContent(/\d\d:\d\d/));
   });
 
   it('uses the city "today", not the device one: in Auckland 4 December is already over', async () => {
@@ -95,8 +100,8 @@ describe('WeatherPanel', () => {
     renderWithClient(<WeatherPanel coordinates={KYIV} />);
 
     const rows = await dayRows();
-    expect(rows[0]).toHaveTextContent('Пʼятниця4 грудня');
-    expect(rows[1]).toHaveTextContent('Сьогодні5 грудня');
+    expect(rows[0]).toHaveTextContent(/^Пʼятниця.*4 грудня/);
+    expect(rows[1]).toHaveTextContent(/^Сьогодні.*5 грудня/);
   });
 
   it('shows "Полярна ніч" instead of fake sunrise times (real Longyearbyen response)', async () => {
@@ -104,10 +109,28 @@ describe('WeatherPanel', () => {
     mockFetchJson(polarNight);
     renderWithClient(<WeatherPanel coordinates={{ latitude: 78.2232, longitude: 15.6267 }} />);
 
-    const rows = await dayRows();
-    expect(rows[0]).toHaveTextContent(t.forecast.polarNight);
-    expect(rows[0]).not.toHaveTextContent(t.forecast.sunrise);
-    expect(rows[0]).not.toHaveTextContent('00:00');
+    const now = (await screen.findByRole('heading', { name: t.forecast.now })).closest('section');
+    if (!now) throw new Error('no current weather section');
+    const daylight = within(now).getByText(t.forecast.daylight).nextElementSibling;
+    expect(daylight).toHaveTextContent(t.forecast.polarNight);
+    expect(now).not.toHaveTextContent('00:00');
+  });
+
+  it('every day sits on one week scale: the range bars line up with the temperatures', async () => {
+    mockFetchJson(kyiv);
+    const { container } = renderWithClient(<WeatherPanel coordinates={KYIV} />);
+    await dayRows();
+
+    // The fixture's week runs from −6.7° (Sunday's minimum) to +1.6° (today's maximum);
+    // today is −1.8°..+1.6°.
+    const fills = [...container.querySelectorAll<HTMLElement>('ol li [aria-hidden] > span')];
+    expect(fills).toHaveLength(7);
+    const today = fills[0];
+    const sunday = fills[2];
+    if (!today || !sunday) throw new Error('no range bars');
+    expect(parseFloat(today.style.insetInlineStart)).toBeCloseTo(((-1.8 + 6.7) / 8.3) * 100);
+    expect(parseFloat(today.style.inlineSize)).toBeCloseTo(((1.6 + 1.8) / 8.3) * 100);
+    expect(parseFloat(sunday.style.insetInlineStart)).toBe(0);
   });
 
   it('shows a human error, and the retry button loads the forecast', async () => {
@@ -154,12 +177,15 @@ describe('WeatherPanel', () => {
       mockFetch(() => answer());
       const { client } = renderWithClient(<WeatherPanel coordinates={KYIV} />);
       await screen.findByRole('heading', { name: t.forecast.now });
+      // The live region is there before the notice: a region that appears with text is often
+      // not announced.
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
 
       // Ten minutes later the data is stale and the network is gone.
       answer = () => Promise.reject(new TypeError('Failed to fetch'));
       await act(() => client.refetchQueries());
       // A network error is retried automatically first; the notice comes after the retries.
-      await screen.findByRole('status');
+      await screen.findByText(/^Не вдалося оновити/);
       return { setAnswer: (next: () => Promise<Response>) => (answer = next) };
     }
 
@@ -183,7 +209,7 @@ describe('WeatherPanel', () => {
         within(screen.getByRole('status')).getByRole('button', { name: t.errors.retry }),
       );
 
-      await vi.waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
+      await vi.waitFor(() => expect(screen.getByRole('status')).toBeEmptyDOMElement());
       expect(screen.getByRole('heading', { name: t.forecast.now })).toBeInTheDocument();
     });
   });

@@ -115,29 +115,32 @@ export function FavoritesList({ current, onChoose }: FavoritesListProps) {
           })}
         </ul>
       )}
-      {removed && (
-        <p
-          className={styles.undo}
-          role="status"
-          onMouseEnter={() => setIsHovered(true)}
-          onMouseLeave={() => setIsHovered(false)}
-          onFocus={() => setHasFocus(true)}
-          onBlur={() => setHasFocus(false)}
-        >
-          {formatMessage(t.favorites.removed, { city: removed.place.name })}{' '}
-          <button
-            ref={undoRef}
-            type="button"
-            className={styles.undoButton}
-            onClick={() => {
-              restore(removed.place, removed.index);
-              closeUndo();
-            }}
-          >
-            {t.favorites.undo}
-          </button>
-        </p>
-      )}
+      {/* Always present, so "… прибрано з обраних" is announced when it appears. */}
+      <div
+        className={styles.status}
+        role="status"
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+        onFocus={() => setHasFocus(true)}
+        onBlur={() => setHasFocus(false)}
+      >
+        {removed && (
+          <p className={styles.undo}>
+            {formatMessage(t.favorites.removed, { city: removed.place.name })}{' '}
+            <button
+              ref={undoRef}
+              type="button"
+              className={styles.undoButton}
+              onClick={() => {
+                restore(removed.place, removed.index);
+                closeUndo();
+              }}
+            >
+              {t.favorites.undo}
+            </button>
+          </p>
+        )}
+      </div>
       {!isPersistent && <p className={styles.warning}>{t.favorites.notPersistent}</p>}
     </section>
   );
