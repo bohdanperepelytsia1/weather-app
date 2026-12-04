@@ -1,0 +1,11 @@
+.value {
+  display: inline-block;
+  animation: value-in var(--duration-enter) ease-out;
+}
+
+@keyframes value-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--enter-offset));
+  }
+}

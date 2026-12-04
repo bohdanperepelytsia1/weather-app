@@ -18,6 +18,17 @@
   gap: var(--space-2) var(--space-4);
 }
 
+.drift {
+  display: inline-flex;
+  animation: drift var(--duration-drift) ease-in-out infinite;
+}
+
+@keyframes drift {
+  50% {
+    transform: translateY(calc(-1 * var(--drift-distance)));
+  }
+}
+
 .temperature {
   margin: 0;
   font-size: var(--font-size-display);

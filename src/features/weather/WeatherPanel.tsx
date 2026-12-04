@@ -62,7 +62,9 @@ export function WeatherPanel({ coordinates, header }: WeatherPanelProps) {
     );
   }
 
-  const forecast = query.data;
+  const { forecast, options } = query.data;
+  // Numbers of the previous units or days while the new answer loads: dimmed, still readable.
+  const isUpdating = query.isPlaceholderData;
   // The city's clock, not the device's: Tokyo shows another hour than Kyiv.
   const cityNow = nowInTimeZone(forecast.timezone, now);
   // A day that is no longer in the forecast (fewer days chosen, the day has passed) is not open.
@@ -72,7 +74,10 @@ export function WeatherPanel({ coordinates, header }: WeatherPanelProps) {
   const toggleDay = (date: string) => setChosenDate(date === selectedDate ? undefined : date);
   const sky = skyOf(weatherIcon(forecast.current.weatherCode, forecast.current.isDay));
   return (
-    <div className={styles.panel}>
+    <div
+      className={isUpdating ? `${styles.panel} ${styles.updating}` : styles.panel}
+      aria-busy={isUpdating}
+    >
       {/* Always present, so the notice is announced when it appears. */}
       <div className={styles.notice} role="status">
         {query.isError && (
@@ -94,7 +99,7 @@ export function WeatherPanel({ coordinates, header }: WeatherPanelProps) {
         </p>
         <CurrentWeather
           current={forecast.current}
-          units={settings}
+          units={options}
           daylight={
             forecast.daily.find((day) => day.date === cityNow.date)?.daylight ?? UNKNOWN_DAYLIGHT
           }
@@ -115,7 +120,7 @@ export function WeatherPanel({ coordinates, header }: WeatherPanelProps) {
           days={forecast.daily}
           hours={forecast.hourly}
           cityNow={cityNow}
-          temperatureUnit={settings.temperatureUnit}
+          temperatureUnit={options.temperatureUnit}
           selectedDate={selectedDate}
           onSelect={toggleDay}
           hoursElsewhere={isWide ? hourlyId : undefined}

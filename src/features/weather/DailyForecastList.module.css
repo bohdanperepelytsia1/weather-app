@@ -55,6 +55,19 @@
   text-align: right;
 }
 
+/* Rows come in one after another; the delay grows with the row. */
+.day {
+  animation: row-in var(--duration-enter) ease-out both;
+  animation-delay: calc(var(--row-index, 0) * var(--stagger-step));
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--enter-offset));
+  }
+}
+
 .day + .day {
   border-top: 1px solid var(--color-border);
 }
@@ -198,11 +211,27 @@
   transform: rotate(180deg);
 }
 
-/* The opened day's hours, right under its row. */
+/* The opened day's hours, right under its row; it grows to its height as it opens. */
 .dayHours {
-  padding: 0 var(--space-3) var(--space-3);
+  display: grid;
+  grid-template-rows: 1fr;
   background: var(--color-selected);
   box-shadow: inset var(--selected-bar-width) 0 0 var(--color-accent);
+  animation: expand var(--duration-expand) ease-out;
+}
+
+.dayHoursInner {
+  min-height: 0;
+  overflow: hidden;
+  /* Room for the strip's shadow inside the clip. */
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+@keyframes expand {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
 }
 
 .noHours {

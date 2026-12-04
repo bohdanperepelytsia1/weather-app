@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, within } from '@testing-library/react';
 import kyiv from '../../../tests/fixtures/forecast-kyiv.json';
-import { mockFetchJson, requestedUrl } from '../../../tests/helpers/fetchMock';
+import { mockFetch, mockFetchJson, requestedUrl } from '../../../tests/helpers/fetchMock';
 import { renderWithClient } from '../../../tests/helpers/render';
 import { config } from '../../config';
 import { t } from '../../i18n';
@@ -107,6 +107,52 @@ describe('settings', () => {
 
     await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
     expect(requestedUrl(fetch, 1).searchParams.get(param)).toBe(value);
+  });
+
+  it('while the new units load, the old numbers stay, dimmed and still in their own units', async () => {
+    const json = (body: unknown) =>
+      new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
+    let answerSecond: (response: Response) => void = () => undefined;
+    const fetch = mockFetch(() =>
+      fetch.mock.calls.length === 1
+        ? Promise.resolve(json(kyiv))
+        : new Promise<Response>((resolve) => (answerSecond = resolve)),
+    );
+    const { container } = renderApp();
+    const now = (await loaded()).closest('section');
+    if (!now) throw new Error('no current weather section');
+
+    openSettings();
+    choose(t.settings.windSpeed, 'м/с');
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+
+    // No loading flash: the old answer is there, labelled with the units it came in.
+    expect(within(now).getByText(/^10 км\/год/)).toBeInTheDocument();
+    expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
+
+    answerSecond(json({ ...kyiv, current: { ...kyiv.current, wind_speed_10m: 2.9 } }));
+    expect(await within(now).findByText(/^3 м\/с/)).toBeInTheDocument();
+    expect(container.querySelector('[aria-busy="true"]')).toBeNull();
+  });
+
+  it('while °F loads, the °C bars keep their °C colors', async () => {
+    const fetch = mockFetch(() =>
+      fetch.mock.calls.length === 1
+        ? Promise.resolve(
+            new Response(JSON.stringify(kyiv), { headers: { 'Content-Type': 'application/json' } }),
+          )
+        : new Promise<Response>(() => undefined),
+    );
+    const { container } = renderApp();
+    await loaded();
+
+    openSettings();
+    choose(t.settings.temperature, '°F');
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+
+    // Today's maximum is +1.6 °C, "cool"; read as °F it would be deep frost.
+    const today = container.querySelector<HTMLElement>('ol li [aria-hidden] > span');
+    expect(today?.style.getPropertyValue('--range-to')).toBe('var(--color-temp-cool)');
   });
 
   it('stored settings apply from the first request', async () => {

@@ -9,6 +9,7 @@ import { weatherIcon } from '../../domain/weatherCodes';
 import { t } from '../../i18n';
 import { formatMessage } from '../../i18n/format';
 import { describeWeather } from '../../i18n/weather';
+import { ChangingValue } from '../../ui/ChangingValue';
 import { WeatherIcon } from '../../ui/WeatherIcon';
 import { formatPercent, formatPrecipitation, formatTemperature, formatWind } from './format';
 import styles from './CurrentWeather.module.css';
@@ -30,15 +31,22 @@ export function CurrentWeather({ current, daylight, units }: CurrentWeatherProps
       </h3>
       <div className={styles.card}>
         <div className={styles.main}>
-          <WeatherIcon icon={weatherIcon(current.weatherCode, current.isDay)} size="lg" />
-          <p className={styles.temperature}>{formatTemperature(current.temperature)}</p>
+          {/* Drifts a little, like weather does; still with prefers-reduced-motion. */}
+          <span className={styles.drift}>
+            <WeatherIcon icon={weatherIcon(current.weatherCode, current.isDay)} size="lg" />
+          </span>
+          <p className={styles.temperature}>
+            <ChangingValue value={formatTemperature(current.temperature)} />
+          </p>
           <div className={styles.summary}>
             <p className={styles.description}>{describeWeather(current.weatherCode)}</p>
             {current.apparentTemperature !== null && (
               <p className={styles.feelsLike}>
-                {formatMessage(t.forecast.feelsLike, {
-                  value: formatTemperature(current.apparentTemperature),
-                })}
+                <ChangingValue
+                  value={formatMessage(t.forecast.feelsLike, {
+                    value: formatTemperature(current.apparentTemperature),
+                  })}
+                />
               </p>
             )}
           </div>
@@ -50,11 +58,19 @@ export function CurrentWeather({ current, daylight, units }: CurrentWeatherProps
           </div>
           <div>
             <dt>{t.forecast.wind}</dt>
-            <dd>{formatWind(current.windSpeed, current.windDirection, units.windSpeedUnit)}</dd>
+            <dd>
+              <ChangingValue
+                value={formatWind(current.windSpeed, current.windDirection, units.windSpeedUnit)}
+              />
+            </dd>
           </div>
           <div>
             <dt>{t.forecast.precipitation}</dt>
-            <dd>{formatPrecipitation(current.precipitation, units.precipitationUnit)}</dd>
+            <dd>
+              <ChangingValue
+                value={formatPrecipitation(current.precipitation, units.precipitationUnit)}
+              />
+            </dd>
           </div>
           {daylight.kind !== 'unknown' && (
             <div>

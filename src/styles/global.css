@@ -56,3 +56,17 @@ a {
   white-space: nowrap;
   border: 0;
 }
+
+/*
+ * Motion is decoration here, never information: with prefers-reduced-motion every animation
+ * and transition is off, including ones a component forgets to turn off itself.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

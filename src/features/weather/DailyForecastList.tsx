@@ -8,6 +8,7 @@ import { weatherIcon } from '../../domain/weatherCodes';
 import { t } from '../../i18n';
 import { formatCount, formatMessage } from '../../i18n/format';
 import { describeWeather } from '../../i18n/weather';
+import { ChangingValue } from '../../ui/ChangingValue';
 import { WeatherIcon } from '../../ui/WeatherIcon';
 import { formatDayLabel } from '../forecast/dayLabel';
 import { formatPercent, formatTemperature } from './format';
@@ -71,6 +72,8 @@ export function DailyForecastList({
             return (
               <li
                 key={day.date}
+                // One after another as they appear (CSSOM, allowed by the CSP).
+                style={{ '--row-index': index } as CSSProperties}
                 className={selected ? `${styles.day} ${styles.selected}` : styles.day}
               >
                 <button
@@ -88,7 +91,7 @@ export function DailyForecastList({
                   <span className={styles.temperatures}>
                     <span className={styles.min}>
                       <span className="visually-hidden">{t.forecast.minTemperature} </span>
-                      {formatTemperature(day.temperatureMin)}
+                      <ChangingValue value={formatTemperature(day.temperatureMin)} />
                     </span>
                     <Range
                       bar={ranges[index]}
@@ -98,7 +101,7 @@ export function DailyForecastList({
                     />
                     <span className={styles.max}>
                       <span className="visually-hidden">, {t.forecast.maxTemperature} </span>
-                      {formatTemperature(day.temperatureMax)}
+                      <ChangingValue value={formatTemperature(day.temperatureMax)} />
                     </span>
                   </span>
                   <span className={styles.metaRow}>
@@ -156,14 +159,16 @@ function DayHours({ id, title, hours, cityNow }: DayHoursProps) {
   const headingId = useId();
   return (
     <div id={id} className={styles.dayHours}>
-      <h4 id={headingId} className="visually-hidden">
-        {title}
-      </h4>
-      {hours.length === 0 ? (
-        <p className={styles.noHours}>{t.forecast.noHours}</p>
-      ) : (
-        <HourStrip hours={hours} cityNow={cityNow} labelledBy={headingId} />
-      )}
+      <div className={styles.dayHoursInner}>
+        <h4 id={headingId} className="visually-hidden">
+          {title}
+        </h4>
+        {hours.length === 0 ? (
+          <p className={styles.noHours}>{t.forecast.noHours}</p>
+        ) : (
+          <HourStrip hours={hours} cityNow={cityNow} labelledBy={headingId} />
+        )}
+      </div>
     </div>
   );
 }

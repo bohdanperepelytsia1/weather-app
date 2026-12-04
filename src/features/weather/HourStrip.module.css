@@ -1,5 +1,12 @@
 .strip {
   position: relative;
+  animation: strip-in var(--duration-enter) ease-out;
+}
+
+@keyframes strip-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .scroller {

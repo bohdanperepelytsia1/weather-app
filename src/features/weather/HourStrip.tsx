@@ -5,6 +5,7 @@ import { currentHourStart, formatLocalTime, type LocalDateTime } from '../../dom
 import { weatherIcon } from '../../domain/weatherCodes';
 import { t } from '../../i18n';
 import { describeWeather } from '../../i18n/weather';
+import { ChangingValue } from '../../ui/ChangingValue';
 import { WeatherIcon } from '../../ui/WeatherIcon';
 import { formatDayLabel } from '../forecast/dayLabel';
 import { formatPercent, formatTemperature } from './format';
@@ -94,7 +95,9 @@ export function HourStrip({ hours, cityNow, labelledBy, dayLabels = false }: Hou
                 </span>
                 <WeatherIcon icon={weatherIcon(hour.weatherCode, hour.isDay ?? true)} size="md" />
                 <span className="visually-hidden">, {describeWeather(hour.weatherCode)}, </span>
-                <span className={styles.temperature}>{formatTemperature(hour.temperature)}</span>
+                <span className={styles.temperature}>
+                  <ChangingValue value={formatTemperature(hour.temperature)} />
+                </span>
                 <span className={styles.chance}>
                   {hour.precipitationProbability !== null && (
                     <>

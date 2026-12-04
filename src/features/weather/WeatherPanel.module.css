@@ -71,6 +71,14 @@
   --sky-sun: var(--sky-storm-sun);
 }
 
+/* The previous answer, kept while the new units load. */
+.updating .hero,
+.updating .hourly,
+.updating .forecast {
+  opacity: var(--opacity-stale);
+  transition: opacity var(--duration-fast) ease-out;
+}
+
 .pending {
   margin-top: var(--space-6);
 }

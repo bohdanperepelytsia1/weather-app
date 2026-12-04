@@ -118,6 +118,13 @@
   --duration-fast: 150ms;
   --duration-sheet: 200ms; /* the settings window sliding in */
   --duration-pulse: 1.6s;
+  --duration-enter: 300ms; /* a forecast row or a new value appearing */
+  --duration-expand: 250ms; /* a forecast day opening */
+  --stagger-step: 40ms; /* between forecast rows coming in */
+  --enter-offset: 0.25rem; /* how far an appearing item rises */
+  /* The current weather icon drifting: slow and small, barely noticeable */
+  --duration-drift: 6s;
+  --drift-distance: 0.1875rem;
   /* Old results while new ones load: visibly outdated, still readable */
   --opacity-stale: 0.55;
 
