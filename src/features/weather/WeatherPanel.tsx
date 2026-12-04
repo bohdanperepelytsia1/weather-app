@@ -1,6 +1,5 @@
 import type { Coordinates } from '../../api/types';
 import { useNow } from '../../app/useNow';
-import { config } from '../../config';
 import { formatMoment, nowInTimeZone } from '../../domain/time';
 import { t } from '../../i18n';
 import { formatMessage } from '../../i18n/format';
@@ -10,6 +9,7 @@ import { Skeleton } from '../../ui/Skeleton';
 import { CurrentWeather } from './CurrentWeather';
 import { DailyForecastList } from './DailyForecastList';
 import { HourlyForecast } from './HourlyForecast';
+import { useSettings } from '../settings/useSettings';
 import { useForecast } from './useForecast';
 import styles from './WeatherPanel.module.css';
 
@@ -22,7 +22,8 @@ const UNKNOWN_DAYLIGHT = { kind: 'unknown' } as const;
  * screen. Only when there is no data at all does an error replace the content.
  */
 export function WeatherPanel({ coordinates }: { coordinates: Coordinates }) {
-  const query = useForecast(coordinates);
+  const { settings } = useSettings();
+  const query = useForecast(coordinates, settings);
   const now = useNow();
   const retry = () => void query.refetch();
 
@@ -37,7 +38,7 @@ export function WeatherPanel({ coordinates }: { coordinates: Coordinates }) {
         />
       );
     }
-    return <Skeleton label={t.forecast.loading} rows={config.forecast.days} />;
+    return <Skeleton label={t.forecast.loading} rows={settings.days} />;
   }
 
   const forecast = query.data;
@@ -63,19 +64,20 @@ export function WeatherPanel({ coordinates }: { coordinates: Coordinates }) {
       <div className={styles.current}>
         <CurrentWeather
           current={forecast.current}
+          units={settings}
           daylight={
             forecast.daily.find((day) => day.date === cityNow.date)?.daylight ?? UNKNOWN_DAYLIGHT
           }
         />
       </div>
       <div className={styles.hourly}>
-        <HourlyForecast hours={forecast.hourly} cityNow={cityNow} count={config.forecast.hours} />
+        <HourlyForecast hours={forecast.hourly} cityNow={cityNow} count={settings.hours} />
       </div>
       <div className={styles.forecast}>
         <DailyForecastList
           days={forecast.daily}
           cityToday={cityNow.date}
-          temperatureUnit={config.forecast.units.temperature}
+          temperatureUnit={settings.temperatureUnit}
         />
       </div>
     </div>

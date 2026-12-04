@@ -1,5 +1,9 @@
 import { useId } from 'react';
-import type { CurrentWeather as CurrentWeatherData, Daylight } from '../../api/types';
+import type {
+  CurrentWeather as CurrentWeatherData,
+  Daylight,
+  ForecastOptions,
+} from '../../api/types';
 import { formatLocalTime } from '../../domain/time';
 import { weatherIcon } from '../../domain/weatherCodes';
 import { t } from '../../i18n';
@@ -13,9 +17,11 @@ interface CurrentWeatherProps {
   current: CurrentWeatherData;
   /** Today's sun in the city; the forecast rows no longer repeat it every day. */
   daylight: Daylight;
+  /** The units the data came in: the ones it was requested with. */
+  units: Pick<ForecastOptions, 'windSpeedUnit' | 'precipitationUnit'>;
 }
 
-export function CurrentWeather({ current, daylight }: CurrentWeatherProps) {
+export function CurrentWeather({ current, daylight, units }: CurrentWeatherProps) {
   const headingId = useId();
   return (
     <section aria-labelledby={headingId}>
@@ -44,11 +50,11 @@ export function CurrentWeather({ current, daylight }: CurrentWeatherProps) {
           </div>
           <div>
             <dt>{t.forecast.wind}</dt>
-            <dd>{formatWind(current.windSpeed, current.windDirection)}</dd>
+            <dd>{formatWind(current.windSpeed, current.windDirection, units.windSpeedUnit)}</dd>
           </div>
           <div>
             <dt>{t.forecast.precipitation}</dt>
-            <dd>{formatPrecipitation(current.precipitation)}</dd>
+            <dd>{formatPrecipitation(current.precipitation, units.precipitationUnit)}</dd>
           </div>
           {daylight.kind !== 'unknown' && (
             <div>

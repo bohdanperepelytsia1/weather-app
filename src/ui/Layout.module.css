@@ -11,6 +11,11 @@
 }
 
 .header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-3);
   margin-bottom: var(--space-3);
 }
 

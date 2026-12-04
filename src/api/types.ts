@@ -1,7 +1,19 @@
+import type { AppConfig } from '../config';
+
 /**
  * Data shapes the rest of the app works with, already validated and mapped
  * from Open-Meteo responses. Raw snake_case fields never leave src/api.
  */
+
+type Choices = AppConfig['settings'];
+
+/** What to ask the forecast for: the user's settings, defaults in config.forecast. */
+export interface ForecastOptions {
+  days: Choices['days'][number];
+  temperatureUnit: Choices['temperatureUnits'][number];
+  windSpeedUnit: Choices['windSpeedUnits'][number];
+  precipitationUnit: Choices['precipitationUnits'][number];
+}
 
 /** A place from the geocoding API. */
 export interface City {

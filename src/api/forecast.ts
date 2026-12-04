@@ -7,6 +7,7 @@ import type {
   DailyForecast,
   Daylight,
   Forecast,
+  ForecastOptions,
   HourlyForecast,
 } from './types';
 import {
@@ -57,15 +58,19 @@ const HOURLY_FIELDS = [
  * timezone=auto makes every time field city-local; we keep the default iso8601 format
  * and never convert those strings to Date (see CLAUDE.md, "Час і таймзони").
  */
-export async function getForecast(coords: Coordinates, signal?: AbortSignal): Promise<Forecast> {
+export async function getForecast(
+  coords: Coordinates,
+  options: ForecastOptions,
+  signal?: AbortSignal,
+): Promise<Forecast> {
   const url = buildUrl(config.api.forecastUrl, {
     latitude: coords.latitude,
     longitude: coords.longitude,
     timezone: 'auto',
-    forecast_days: config.forecast.days,
-    temperature_unit: config.forecast.units.temperature,
-    wind_speed_unit: config.forecast.units.windSpeed,
-    precipitation_unit: config.forecast.units.precipitation,
+    forecast_days: options.days,
+    temperature_unit: options.temperatureUnit,
+    wind_speed_unit: options.windSpeedUnit,
+    precipitation_unit: options.precipitationUnit,
     current: CURRENT_FIELDS.join(','),
     daily: [...DAILY_NUMERIC_FIELDS, ...DAILY_TIME_FIELDS].join(','),
     hourly: HOURLY_FIELDS.join(','),

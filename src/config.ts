@@ -26,11 +26,21 @@ export const config = {
       precipitation: 'mm',
     },
   },
+  // What the user may choose in "Налаштування". The defaults are config.forecast above.
+  settings: {
+    temperatureUnits: ['celsius', 'fahrenheit'],
+    windSpeedUnits: ['kmh', 'ms', 'mph', 'kn'],
+    precipitationUnits: ['mm', 'inch'],
+    // Open-Meteo gives up to 16 days.
+    days: [3, 7, 14, 16],
+    hours: [12, 24, 48],
+  },
   storage: {
     // Bump the version when the stored shape changes: old data is then ignored, not misread.
     favoritesKey: 'weather.favorites.v1',
     // The start screen opens the last city (docs/PLAN.md, decisions).
     lastPlaceKey: 'weather.lastPlace.v1',
+    settingsKey: 'weather.settings.v1',
   },
   favorites: {
     // How long "Київ прибрано з обраних. Повернути" stays (paused while hovered or focused).

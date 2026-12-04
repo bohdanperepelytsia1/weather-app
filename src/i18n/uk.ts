@@ -2,7 +2,7 @@ import type { AppConfig } from '../config';
 import type { CompassPoint } from '../domain/wind';
 import type { WeatherCode } from '../domain/weatherCodes';
 
-type Units = AppConfig['forecast']['units'];
+type Choices = AppConfig['settings'];
 
 /** All user-facing texts. Components must not contain UI strings. */
 export const uk = {
@@ -118,11 +118,49 @@ export const uk = {
       nw: 'північно-західний',
     } satisfies Record<CompassPoint, string>,
   },
-  // Labels for the units chosen in config.forecast.units: changing a unit there without a label
-  // here does not compile.
+  // Labels for every unit in config.settings: adding a unit there without a label here does
+  // not compile.
   units: {
-    windSpeed: { kmh: 'км/год' } satisfies Record<Units['windSpeed'], string>,
-    precipitation: { mm: 'мм' } satisfies Record<Units['precipitation'], string>,
+    windSpeed: {
+      kmh: 'км/год',
+      ms: 'м/с',
+      mph: 'миль/год',
+      kn: 'вуз.',
+    } satisfies Record<Choices['windSpeedUnits'][number], string>,
+    precipitation: {
+      mm: 'мм',
+      inch: 'дюйм.',
+    } satisfies Record<Choices['precipitationUnits'][number], string>,
+  },
+  settings: {
+    open: 'Налаштування',
+    temperature: 'Температура',
+    temperatureUnits: {
+      celsius: '°C',
+      fahrenheit: '°F',
+    } satisfies Record<Choices['temperatureUnits'][number], string>,
+    windSpeed: 'Швидкість вітру',
+    precipitation: 'Опади',
+    precipitationUnits: {
+      mm: 'мм',
+      inch: 'дюйми',
+    } satisfies Record<Choices['precipitationUnits'][number], string>,
+    days: 'Прогноз',
+    dayOption: {
+      one: '{count} день',
+      few: '{count} дні',
+      many: '{count} днів',
+      other: '{count} дня',
+    },
+    hours: 'Погодинно',
+    hourOption: {
+      one: '{count} година',
+      few: '{count} години',
+      many: '{count} годин',
+      other: '{count} години',
+    },
+    notPersistent:
+      'Браузер не дає зберегти налаштування: вони діятимуть, доки ви не закриєте вкладку.',
   },
   weather: {
     // Wording follows Ukrainian weather reports: "мряка" for drizzle, "злива" for rain showers.

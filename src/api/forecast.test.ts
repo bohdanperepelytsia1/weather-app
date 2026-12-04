@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { config } from '../config';
 import { ApiError } from './openMeteo';
 import { getForecast, parseDaylight, parseForecastResponse } from './forecast';
+import type { ForecastOptions } from './types';
 import { mockFetchJson, requestedUrl } from '../../tests/helpers/fetchMock';
 import kyivForecast from '../../tests/fixtures/forecast-kyiv.json';
 import invalidLatitude from '../../tests/fixtures/forecast-error-invalid-latitude.json';
@@ -9,30 +9,41 @@ import polarNightForecast from '../../tests/fixtures/forecast-longyearbyen-polar
 import polarDayArchive from '../../tests/fixtures/archive-longyearbyen-polar-day.json';
 
 const KYIV = { latitude: 50.45466, longitude: 30.5238 };
+const OPTIONS: ForecastOptions = {
+  days: 7,
+  temperatureUnit: 'celsius',
+  windSpeedUnit: 'kmh',
+  precipitationUnit: 'mm',
+};
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
 describe('getForecast', () => {
-  it('requests city-local times, the configured days and units', async () => {
+  it('requests city-local times, the chosen days and units', async () => {
     const fetchMock = mockFetchJson(kyivForecast);
-    await getForecast(KYIV);
+    await getForecast(KYIV, {
+      days: 14,
+      temperatureUnit: 'fahrenheit',
+      windSpeedUnit: 'ms',
+      precipitationUnit: 'inch',
+    });
 
     const params = requestedUrl(fetchMock).searchParams;
     expect(params.get('latitude')).toBe('50.45466');
     expect(params.get('longitude')).toBe('30.5238');
     expect(params.get('timezone')).toBe('auto');
     expect(params.get('timeformat')).toBeNull(); // default iso8601: local wall-clock strings
-    expect(params.get('forecast_days')).toBe(String(config.forecast.days));
-    expect(params.get('temperature_unit')).toBe(config.forecast.units.temperature);
-    expect(params.get('wind_speed_unit')).toBe(config.forecast.units.windSpeed);
-    expect(params.get('precipitation_unit')).toBe(config.forecast.units.precipitation);
+    expect(params.get('forecast_days')).toBe('14');
+    expect(params.get('temperature_unit')).toBe('fahrenheit');
+    expect(params.get('wind_speed_unit')).toBe('ms');
+    expect(params.get('precipitation_unit')).toBe('inch');
   });
 
   it('maps the response to Forecast', async () => {
     mockFetchJson(kyivForecast);
-    const forecast = await getForecast(KYIV);
+    const forecast = await getForecast(KYIV, OPTIONS);
 
     expect(forecast.timezone).toBe('Europe/Kyiv');
     expect(forecast.current).toEqual({
@@ -62,7 +73,7 @@ describe('getForecast', () => {
 
   it('surfaces the Open-Meteo error reason for a 400 answer', async () => {
     mockFetchJson(invalidLatitude, 400);
-    await expect(getForecast({ latitude: 200, longitude: 0 })).rejects.toMatchObject({
+    await expect(getForecast({ latitude: 200, longitude: 0 }, OPTIONS)).rejects.toMatchObject({
       kind: 'http',
       status: 400,
     });

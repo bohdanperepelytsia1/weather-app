@@ -1,0 +1,170 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen, within } from '@testing-library/react';
+import kyiv from '../../../tests/fixtures/forecast-kyiv.json';
+import { mockFetchJson, requestedUrl } from '../../../tests/helpers/fetchMock';
+import { renderWithClient } from '../../../tests/helpers/render';
+import { config } from '../../config';
+import { t } from '../../i18n';
+import { WeatherPanel } from '../weather/WeatherPanel';
+import { SettingsMenu } from './SettingsMenu';
+
+const KYIV = { latitude: 50.4547, longitude: 30.5238 };
+const KEY = config.storage.settingsKey;
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  // 17:00 in Kyiv on the fixture's first day.
+  vi.setSystemTime(Date.UTC(2026, 11, 4, 15, 0));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+function renderApp() {
+  return renderWithClient(
+    <>
+      <SettingsMenu />
+      <WeatherPanel coordinates={KYIV} />
+    </>,
+  );
+}
+
+const loaded = () => screen.findByRole('heading', { name: t.forecast.now });
+const openSettings = () => fireEvent.click(screen.getByRole('button', { name: t.settings.open }));
+const choose = (group: string, option: string) =>
+  fireEvent.click(
+    within(screen.getByRole('group', { name: group })).getByRole('radio', { name: option }),
+  );
+
+describe('settings', () => {
+  it('are closed until asked for, and show the current choices', async () => {
+    mockFetchJson(kyiv);
+    renderApp();
+    await loaded();
+
+    const button = screen.getByRole('button', { name: t.settings.open });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('group', { name: t.settings.temperature })).not.toBeInTheDocument();
+
+    openSettings();
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    const temperature = screen.getByRole('group', { name: t.settings.temperature });
+    expect(within(temperature).getByRole('radio', { name: '°C' })).toBeChecked();
+    const days = screen.getByRole('group', { name: t.settings.days });
+    expect(within(days).getByRole('radio', { name: '7 днів' })).toBeChecked();
+    // Plural forms, not "16 дні".
+    expect(within(days).getByRole('radio', { name: '3 дні' })).toBeInTheDocument();
+    const hours = screen.getByRole('group', { name: t.settings.hours });
+    expect(within(hours).getByRole('radio', { name: '24 години' })).toBeChecked();
+  });
+
+  it('a choice reloads the forecast in the new units and is remembered', async () => {
+    const fetch = mockFetchJson(kyiv);
+    renderApp();
+    await loaded();
+    expect(requestedUrl(fetch).searchParams.get('temperature_unit')).toBe('celsius');
+
+    openSettings();
+    choose(t.settings.temperature, '°F');
+    choose(t.settings.windSpeed, 'м/с');
+    choose(t.settings.days, '14 днів');
+
+    await vi.waitFor(() =>
+      expect(
+        requestedUrl(fetch, fetch.mock.calls.length - 1).searchParams.get('forecast_days'),
+      ).toBe('14'),
+    );
+    const last = requestedUrl(fetch, fetch.mock.calls.length - 1).searchParams;
+    expect(last.get('temperature_unit')).toBe('fahrenheit');
+    expect(last.get('wind_speed_unit')).toBe('ms');
+    expect(JSON.parse(localStorage.getItem(KEY) ?? '')).toMatchObject({
+      temperatureUnit: 'fahrenheit',
+      windSpeedUnit: 'ms',
+      days: 14,
+    });
+    // The value is labelled in the unit it was requested in.
+    const now = (await loaded()).closest('section');
+    if (!now) throw new Error('no current weather section');
+    expect(await within(now).findByText(/^10 м\/с/)).toBeInTheDocument();
+  });
+
+  // Every option is part of the cache key: otherwise the °C answer would be shown as °F.
+  it.each([
+    [t.settings.temperature, '°F', 'temperature_unit', 'fahrenheit'],
+    [t.settings.windSpeed, 'вуз.', 'wind_speed_unit', 'kn'],
+    [t.settings.precipitation, 'дюйми', 'precipitation_unit', 'inch'],
+    [t.settings.days, '3 дні', 'forecast_days', '3'],
+  ])('choosing only %s → %s asks the API again', async (group, option, param, value) => {
+    const fetch = mockFetchJson(kyiv);
+    renderApp();
+    await loaded();
+    openSettings();
+
+    choose(group, option);
+
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    expect(requestedUrl(fetch, 1).searchParams.get(param)).toBe(value);
+  });
+
+  it('stored settings apply from the first request', async () => {
+    localStorage.setItem(KEY, JSON.stringify({ precipitationUnit: 'inch', hours: 12 }));
+    const fetch = mockFetchJson(kyiv);
+    renderApp();
+    await loaded();
+
+    expect(requestedUrl(fetch).searchParams.get('precipitation_unit')).toBe('inch');
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const hourly = screen.getByRole('heading', { name: 'Найближчі 12 годин' }).closest('section');
+    if (!hourly) throw new Error('no hourly section');
+    expect(within(hourly).getAllByRole('listitem')).toHaveLength(12);
+  });
+
+  it('colors the range bars by what the numbers mean in the chosen unit', async () => {
+    // The same numbers as the Kyiv fixture (about 0..+2), but now they are °F: deep frost.
+    localStorage.setItem(KEY, JSON.stringify({ temperatureUnit: 'fahrenheit' }));
+    mockFetchJson(kyiv);
+    const { container } = renderApp();
+    await loaded();
+
+    const today = container.querySelector<HTMLElement>('ol li [aria-hidden] > span');
+    expect(today?.style.getPropertyValue('--range-to')).toBe('var(--color-temp-frost)');
+  });
+
+  it('Escape closes the panel and returns focus to the button', async () => {
+    mockFetchJson(kyiv);
+    renderApp();
+    await loaded();
+    openSettings();
+
+    const celsius = screen.getByRole('radio', { name: '°C' });
+    celsius.focus();
+    fireEvent.keyDown(celsius, { key: 'Escape' });
+
+    const button = screen.getByRole('button', { name: t.settings.open });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(button).toHaveFocus();
+  });
+
+  it('says when the browser will not keep them', async () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Quota exceeded', 'QuotaExceededError');
+    });
+    mockFetchJson(kyiv);
+    renderApp();
+    await loaded();
+    openSettings();
+
+    choose(t.settings.hours, '48 годин');
+
+    expect(await screen.findByText(t.settings.notPersistent)).toBeInTheDocument();
+    // Still applied for this tab.
+    expect(
+      within(screen.getByRole('group', { name: t.settings.hours })).getByRole('radio', {
+        name: '48 годин',
+      }),
+    ).toBeChecked();
+    setItem.mockRestore();
+  });
+});

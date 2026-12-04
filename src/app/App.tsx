@@ -6,6 +6,8 @@ import { FavoriteToggle } from '../features/favorites/FavoriteToggle';
 import { FavoritesProvider } from '../features/favorites/FavoritesContext';
 import { FavoritesList } from '../features/favorites/FavoritesList';
 import { CitySearch } from '../features/search/CitySearch';
+import { SettingsProvider } from '../features/settings/SettingsContext';
+import { SettingsMenu } from '../features/settings/SettingsMenu';
 import { cityDetails } from '../features/search/cityLabel';
 import { WeatherPanel } from '../features/weather/WeatherPanel';
 import { t } from '../i18n';
@@ -43,27 +45,29 @@ export function App() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <FavoritesProvider>
-        <Layout>
-          <OfflineBanner />
-          <CitySearch onSelect={handleSelect} emptyHint={place ? undefined : t.app.searchHint} />
-          <FavoritesList current={place} onChoose={choose} />
-          {place && (
-            <section className={styles.city} aria-labelledby="city-heading">
-              <div className={styles.cityHeader}>
-                <h2 id="city-heading" ref={headingRef} tabIndex={-1} className={styles.cityName}>
-                  {place.name}
-                </h2>
-                <FavoriteToggle place={place} />
-              </div>
-              {place.region !== '' && <p className={styles.cityDetails}>{place.region}</p>}
-              <div className={styles.weather}>
-                <WeatherPanel coordinates={place} />
-              </div>
-            </section>
-          )}
-        </Layout>
-      </FavoritesProvider>
+      <SettingsProvider>
+        <FavoritesProvider>
+          <Layout headerActions={<SettingsMenu />}>
+            <OfflineBanner />
+            <CitySearch onSelect={handleSelect} emptyHint={place ? undefined : t.app.searchHint} />
+            <FavoritesList current={place} onChoose={choose} />
+            {place && (
+              <section className={styles.city} aria-labelledby="city-heading">
+                <div className={styles.cityHeader}>
+                  <h2 id="city-heading" ref={headingRef} tabIndex={-1} className={styles.cityName}>
+                    {place.name}
+                  </h2>
+                  <FavoriteToggle place={place} />
+                </div>
+                {place.region !== '' && <p className={styles.cityDetails}>{place.region}</p>}
+                <div className={styles.weather}>
+                  <WeatherPanel coordinates={place} />
+                </div>
+              </section>
+            )}
+          </Layout>
+        </FavoritesProvider>
+      </SettingsProvider>
     </QueryClientProvider>
   );
 }
