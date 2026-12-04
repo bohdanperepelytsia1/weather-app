@@ -30,6 +30,10 @@ export const config = {
     // The start screen opens the last city (docs/PLAN.md, decisions).
     lastPlaceKey: 'weather.lastPlace.v1',
   },
+  favorites: {
+    // How long "Київ прибрано з обраних. Повернути" stays (paused while hovered or focused).
+    undoTimeoutMs: 6_000,
+  },
   query: {
     staleTimeMs: 10 * 60_000,
     // Max automatic retries, only for errors a repeat can fix (see isRetryableError).

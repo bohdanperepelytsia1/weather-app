@@ -69,6 +69,8 @@
   --content-max-width: 720px;
   /* Fits "−22°": keeps max/min temperatures aligned from row to row */
   --temperature-column: 2.75rem;
+  /* A long favorite name or region is cut with an ellipsis, so one chip never fills the row. */
+  --chip-max-width: 14rem;
   /* Loading placeholders: close to the real heights, so the page does not jump */
   --skeleton-card-height: 13rem;
   --skeleton-row-height: 4.5rem;

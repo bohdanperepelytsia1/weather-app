@@ -1,24 +1,42 @@
+/* One row: the heading, then chips that scroll sideways. The weather stays on screen. */
 .favorites {
-  margin-top: var(--space-6);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-3);
+  margin-top: var(--space-4);
 }
 
 .heading {
-  margin: 0 0 var(--space-2);
-  font-size: var(--font-size-md);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
 }
 
 .list {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--space-2);
   margin: 0;
-  padding: 0;
+  /* Room for the chip shadow and focus ring, which overflow would otherwise clip. */
+  padding: var(--space-1);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--space-1);
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
   list-style: none;
+}
+
+.undo,
+.warning {
+  grid-column: 1 / -1;
 }
 
 .item {
   display: flex;
-  max-width: 100%;
+  flex-shrink: 0;
+  max-width: var(--chip-max-width);
+  scroll-snap-align: start;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: var(--color-surface);
