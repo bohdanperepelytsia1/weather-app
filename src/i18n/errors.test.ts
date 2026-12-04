@@ -16,13 +16,11 @@ describe('describeError', () => {
     expect(describeError(error)).toBe(expected);
   });
 
-  it('a network error while the browser is offline says so, instead of blaming the service', () => {
-    expect(describeError(new ApiError('network', 'x'), { isOnline: false })).toBe(t.errors.offline);
-    expect(describeError(new ApiError('network', 'x'), { isOnline: true })).toBe(t.errors.network);
-    // Offline does not rewrite other errors: a 429 is still a 429.
-    expect(describeError(new ApiError('http', 'x', { status: 429 }), { isOnline: false })).toBe(
-      t.errors.tooManyRequests,
-    );
+  it('a network error does not blame the service: it may be Wi-Fi without internet', () => {
+    expect(describeError(new ApiError('network', 'x'))).not.toMatch(/сервіс/i);
+    // Timeout and 5xx are the service's fault, and say so.
+    expect(describeError(new ApiError('timeout', 'x'))).toMatch(/сервіс/i);
+    expect(describeError(new ApiError('http', 'x', { status: 503 }))).toMatch(/сервіс/i);
   });
 
   it('never shows HTTP codes or technical details', () => {

@@ -55,7 +55,10 @@ describe('without a network', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(t.forecast.errorTitle);
-    expect(alert).toHaveTextContent(t.errors.offline);
+    // The banner explains why; the error does not repeat it (nor is it announced twice).
+    expect(screen.getAllByText(t.offline.banner)).toHaveLength(1);
+    expect(alert).not.toHaveTextContent(t.offline.banner);
+    expect(alert).not.toHaveTextContent(t.errors.network);
     // Offline a repeat cannot help: one attempt, no automatic retries.
     expect(fetch).toHaveBeenCalledTimes(1);
 
@@ -71,7 +74,7 @@ describe('without a network', () => {
     render(<App />);
 
     expect(banner()).toBeInTheDocument();
-    expect(await screen.findByRole('alert')).toHaveTextContent(t.errors.offline);
+    expect(await screen.findByRole('alert')).toHaveTextContent(t.forecast.errorTitle);
 
     setNetwork(true);
     expect(await forecastLoaded()).toBeInTheDocument();
@@ -86,7 +89,8 @@ describe('without a network', () => {
     });
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(t.search.errorTitle);
-    expect(alert).toHaveTextContent(t.errors.offline);
+    expect(alert).not.toHaveTextContent(t.errors.network);
+    expect(banner()).toBeInTheDocument();
 
     // The network is back, but the browser has not said so yet: the button must still work.
     isNetworkUp = true;

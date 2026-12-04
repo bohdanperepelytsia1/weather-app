@@ -52,9 +52,9 @@ export const uk = {
     west: 'зх. д.',
   },
   errors: {
-    network: 'Не вдалося зʼєднатися із сервісом погоди. Перевірте інтернет і спробуйте ще раз.',
-    // The browser itself says there is no network: no point blaming the service.
-    offline: 'Немає зʼєднання з інтернетом. Дані завантажаться самі, щойно воно зʼявиться.',
+    // Neutral on purpose: Wi-Fi without internet looks "online" to the browser, so this may well
+    // be the user's connection, not the service. Timeout and 5xx do blame the service.
+    network: 'Не вдалося зʼєднатися. Перевірте інтернет або спробуйте пізніше.',
     timeout: 'Сервіс погоди довго не відповідає. Спробуйте ще раз.',
     tooManyRequests: 'Забагато запитів до сервісу погоди. Зачекайте хвилину й спробуйте ще раз.',
     server: 'Сервіс погоди тимчасово недоступний. Спробуйте трохи пізніше.',

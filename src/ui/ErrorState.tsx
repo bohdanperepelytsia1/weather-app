@@ -1,4 +1,5 @@
 import { useOnline } from '../app/online';
+import { isApiError } from '../api/openMeteo';
 import { describeError } from '../i18n/errors';
 import { t } from '../i18n';
 import styles from './ErrorState.module.css';
@@ -15,10 +16,13 @@ interface ErrorStateProps {
 /** Inline error with a retry button. Stays visible until the request succeeds. */
 export function ErrorState({ title, error, onRetry, isRetrying }: ErrorStateProps) {
   const isOnline = useOnline();
+  // Offline, OfflineBanner already explains a network error: repeating it here would show and
+  // announce the same words twice. The title and the retry button are enough.
+  const explainedByBanner = !isOnline && isApiError(error) && error.kind === 'network';
   return (
     <div className={styles.error} role="alert">
       <p className={styles.title}>{title}</p>
-      <p className={styles.message}>{describeError(error, { isOnline })}</p>
+      {!explainedByBanner && <p className={styles.message}>{describeError(error)}</p>}
       <button
         type="button"
         className={styles.retry}
