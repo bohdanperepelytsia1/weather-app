@@ -1,0 +1,60 @@
+.heading {
+  margin: var(--space-6) 0 var(--space-2);
+  font-size: var(--font-size-md);
+}
+
+.scroller {
+  /* Contains the absolutely positioned .visually-hidden texts: without it they escape the
+     overflow and widen the whole page by the length of the strip. */
+  position: relative;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.hours {
+  display: flex;
+  margin: 0;
+  padding: var(--space-2) var(--space-1);
+  list-style: none;
+}
+
+.hour {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: var(--hour-column);
+  padding: var(--space-1) var(--space-1) var(--space-2);
+  scroll-snap-align: start;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Reserved on every hour, so the times stay in one line when a day label appears. */
+.day {
+  min-height: calc(var(--font-size-sm) * var(--line-height));
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
+.time {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.temperature {
+  font-weight: var(--font-weight-bold);
+}
+
+.chance {
+  min-height: calc(var(--font-size-sm) * var(--line-height));
+  color: var(--color-accent);
+  font-size: var(--font-size-sm);
+}

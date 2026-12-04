@@ -10,10 +10,13 @@
   .panel {
     display: grid;
     grid-template-columns: var(--current-column) minmax(0, 1fr);
+    /* The forecast spans both rows on the right: current weather and hours fill the left. */
+    grid-template-rows: auto auto auto 1fr;
     grid-template-areas:
       'time time'
       'notice notice'
-      'current forecast';
+      'current forecast'
+      'hourly forecast';
     align-items: start;
     column-gap: var(--space-6);
   }
@@ -28,6 +31,11 @@
 
   .current {
     grid-area: current;
+  }
+
+  .hourly {
+    grid-area: hourly;
+    min-width: 0;
   }
 
   .forecast {

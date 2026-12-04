@@ -1,7 +1,14 @@
 import { config } from '../config';
-import { addDays, isIsoDate } from '../domain/time';
+import { addDays, isIsoDate, isLocalDateTime } from '../domain/time';
 import { buildUrl, getJson } from './openMeteo';
-import type { Coordinates, CurrentWeather, DailyForecast, Daylight, Forecast } from './types';
+import type {
+  Coordinates,
+  CurrentWeather,
+  DailyForecast,
+  Daylight,
+  Forecast,
+  HourlyForecast,
+} from './types';
 import {
   fail,
   requireArray,
@@ -11,6 +18,7 @@ import {
   requireRecord,
   requireString,
   requireStringItem,
+  isRecord,
   type JsonRecord,
 } from './validate';
 
@@ -37,6 +45,13 @@ const DAILY_NUMERIC_FIELDS = [
 
 const DAILY_TIME_FIELDS = ['sunrise', 'sunset'] as const;
 
+const HOURLY_FIELDS = [
+  'temperature_2m',
+  'weather_code',
+  'precipitation_probability',
+  'is_day',
+] as const;
+
 /**
  * Current weather and the daily forecast for a location.
  * timezone=auto makes every time field city-local; we keep the default iso8601 format
@@ -53,6 +68,7 @@ export async function getForecast(coords: Coordinates, signal?: AbortSignal): Pr
     precipitation_unit: config.forecast.units.precipitation,
     current: CURRENT_FIELDS.join(','),
     daily: [...DAILY_NUMERIC_FIELDS, ...DAILY_TIME_FIELDS].join(','),
+    hourly: HOURLY_FIELDS.join(','),
   });
   return parseForecastResponse(await getJson(url, { signal }));
 }
@@ -63,6 +79,7 @@ export function parseForecastResponse(data: unknown): Forecast {
     timezone: requireString(body, 'timezone', 'response'),
     current: parseCurrent(requireRecord(body.current, 'response.current')),
     daily: parseDaily(requireRecord(body.daily, 'response.daily')),
+    hourly: parseHourly(body.hourly),
   };
 }
 
@@ -121,6 +138,42 @@ function parseDaily(daily: JsonRecord): DailyForecast[] {
     windSpeedMax: windSpeedMax[i] ?? null,
     daylight: parseDaylight(date, sunrise[i], sunset[i]),
   }));
+}
+
+/**
+ * Hours only add detail to the day: unlike daily data, nothing here fails the forecast. A
+ * missing or broken block gives no hours; a bad value is null; an hour with a bad time is
+ * dropped, since it could not be placed.
+ */
+function parseHourly(value: unknown): HourlyForecast[] {
+  if (!isRecord(value) || !Array.isArray(value.time)) return [];
+  const length = value.time.length;
+  const column = (key: (typeof HOURLY_FIELDS)[number]): unknown[] => {
+    const values = value[key];
+    return Array.isArray(values) && values.length === length ? values : [];
+  };
+  const numberAt = (values: unknown[], i: number) => {
+    const item = values[i];
+    return typeof item === 'number' && Number.isFinite(item) ? item : null;
+  };
+  const temperature = column('temperature_2m');
+  const weatherCode = column('weather_code');
+  const precipitationProbability = column('precipitation_probability');
+  const isDay = column('is_day');
+
+  return value.time.flatMap((time: unknown, i): HourlyForecast[] => {
+    if (typeof time !== 'string' || !isLocalDateTime(time)) return [];
+    const day = numberAt(isDay, i);
+    return [
+      {
+        time,
+        temperature: numberAt(temperature, i),
+        weatherCode: numberAt(weatherCode, i),
+        precipitationProbability: numberAt(precipitationProbability, i),
+        isDay: day === null ? null : day === 1,
+      },
+    ];
+  });
 }
 
 const LOCAL_MIDNIGHT = 'T00:00';

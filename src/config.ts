@@ -18,6 +18,8 @@ export const config = {
   },
   forecast: {
     days: 7,
+    // The hourly strip under "Зараз": how many hours ahead.
+    hours: 24,
     units: {
       temperature: 'celsius',
       windSpeed: 'kmh',

@@ -28,7 +28,7 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
-/** Rows of the daily forecast. */
+/** Rows of the daily forecast (the hourly strip is a list too). */
 const dayRows = async (days = 7) => {
   const heading = await screen.findByRole('heading', { name: `Прогноз на ${days} днів` });
   const section = heading.closest('section');

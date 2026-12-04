@@ -65,9 +65,22 @@ export type Daylight =
   /** Missing or unexpected values: one odd field must not break the whole forecast. */
   | { kind: 'unknown' };
 
+/** One hour of the forecast. Secondary data: a bad value is null, not an error. */
+export interface HourlyForecast {
+  /** "YYYY-MM-DDTHH:mm", city-local. */
+  time: string;
+  temperature: number | null;
+  weatherCode: number | null;
+  precipitationProbability: number | null;
+  /** null when unknown: the icon then falls back to the day variant. */
+  isDay: boolean | null;
+}
+
 export interface Forecast {
   /** IANA time zone of the location, as resolved by timezone=auto. */
   timezone: string;
   current: CurrentWeather;
   daily: DailyForecast[];
+  /** Empty when the hourly part is missing or malformed: the rest still shows. */
+  hourly: HourlyForecast[];
 }

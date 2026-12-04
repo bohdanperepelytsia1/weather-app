@@ -154,3 +154,42 @@ describe('daily dates', () => {
     expect(() => parseForecastResponse(body)).toThrow(expect.objectContaining({ kind: 'parse' }));
   });
 });
+
+describe('hourly forecast', () => {
+  it('maps every hour of the real response, in city time', () => {
+    const forecast = parseForecastResponse(kyivForecast);
+    expect(forecast.hourly).toHaveLength(7 * 24);
+    expect(forecast.hourly[0]?.time).toBe('2026-12-04T00:00');
+    expect(forecast.hourly[0]).toEqual({
+      time: '2026-12-04T00:00',
+      temperature: kyivForecast.hourly.temperature_2m[0],
+      weatherCode: kyivForecast.hourly.weather_code[0],
+      precipitationProbability: kyivForecast.hourly.precipitation_probability[0],
+      isDay: false,
+    });
+  });
+
+  it.each([
+    ['no hourly block', (body: typeof kyivForecast) => ({ ...body, hourly: undefined })],
+    ['hourly is not an object', (body: typeof kyivForecast) => ({ ...body, hourly: 'oops' })],
+  ])('%s: no hours, but the rest of the forecast still shows', (_name, change) => {
+    const forecast = parseForecastResponse(change(structuredClone(kyivForecast)));
+    expect(forecast.hourly).toEqual([]);
+    expect(forecast.daily).toHaveLength(7);
+  });
+
+  it('a bad value is null and an hour with a bad time is dropped, never a parse error', () => {
+    const body = structuredClone(kyivForecast);
+    (body.hourly.temperature_2m as unknown[])[1] = 'warm';
+    (body.hourly.is_day as unknown[])[1] = null;
+    (body.hourly.time as unknown[])[2] = '2026-12-04 02:00';
+    // A column of the wrong length is ignored as a whole.
+    body.hourly.precipitation_probability.pop();
+
+    const forecast = parseForecastResponse(body);
+    expect(forecast.hourly).toHaveLength(7 * 24 - 1);
+    expect(forecast.hourly[1]).toMatchObject({ temperature: null, isDay: null });
+    expect(forecast.hourly[2]?.time).toBe('2026-12-04T03:00');
+    expect(forecast.hourly.every((hour) => hour.precipitationProbability === null)).toBe(true);
+  });
+});

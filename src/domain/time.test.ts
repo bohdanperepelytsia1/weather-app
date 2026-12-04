@@ -10,6 +10,7 @@ import {
   parseIsoDate,
   pickTimeZone,
   relativeDay,
+  upcomingHours,
   weekdayOf,
 } from './time';
 
@@ -202,5 +203,31 @@ describe('day labels', () => {
   it('returns undefined for past days and days after tomorrow', () => {
     expect(relativeDay('2026-12-03', '2026-12-04')).toBeUndefined();
     expect(relativeDay('2026-12-06', '2026-12-04')).toBeUndefined();
+  });
+});
+
+describe('upcomingHours', () => {
+  // A day of hourly rows in city time, as Open-Meteo sends them.
+  const day = (date: string) =>
+    Array.from({ length: 24 }, (_, h) => ({ time: `${date}T${String(h).padStart(2, '0')}:00` }));
+  const hours = [...day('2026-12-04'), ...day('2026-12-05')];
+
+  it("starts at the city's current hour, whatever the device zone (Kathmandu, +5:45)", () => {
+    // 15:00 UTC is 20:45 in Kathmandu: the list starts at 20:00 there.
+    const cityNow = nowInTimeZone('Asia/Kathmandu', Date.UTC(2026, 11, 4, 15, 0));
+    const next = upcomingHours(hours, cityNow, 6);
+    expect(next.map((hour) => hour.time)).toEqual([
+      '2026-12-04T20:00',
+      '2026-12-04T21:00',
+      '2026-12-04T22:00',
+      '2026-12-04T23:00',
+      '2026-12-05T00:00',
+      '2026-12-05T01:00',
+    ]);
+  });
+
+  it('returns fewer hours when the data runs out, and none for stale data', () => {
+    expect(upcomingHours(hours, { date: '2026-12-05', time: '22:10' }, 24)).toHaveLength(2);
+    expect(upcomingHours(hours, { date: '2026-12-07', time: '00:00' }, 24)).toEqual([]);
   });
 });

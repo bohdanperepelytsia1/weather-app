@@ -9,6 +9,7 @@ import { RefreshNotice } from '../../ui/RefreshNotice';
 import { Skeleton } from '../../ui/Skeleton';
 import { CurrentWeather } from './CurrentWeather';
 import { DailyForecastList } from './DailyForecastList';
+import { HourlyForecast } from './HourlyForecast';
 import { useForecast } from './useForecast';
 import styles from './WeatherPanel.module.css';
 
@@ -66,6 +67,9 @@ export function WeatherPanel({ coordinates }: { coordinates: Coordinates }) {
             forecast.daily.find((day) => day.date === cityNow.date)?.daylight ?? UNKNOWN_DAYLIGHT
           }
         />
+      </div>
+      <div className={styles.hourly}>
+        <HourlyForecast hours={forecast.hourly} cityNow={cityNow} count={config.forecast.hours} />
       </div>
       <div className={styles.forecast}>
         <DailyForecastList

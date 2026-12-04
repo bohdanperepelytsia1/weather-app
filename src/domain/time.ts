@@ -102,6 +102,31 @@ export function parseLocalDateTime(value: string): LocalDateTime {
   return { date, time: `${hour}:${minute}` };
 }
 
+export function isLocalDateTime(value: string): boolean {
+  try {
+    parseLocalDateTime(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const HOUR_DIGITS = 2;
+
+/**
+ * The next `count` hours from the city's current hour: at 21:18 in the city that starts with
+ * "…T21:00". Compared as strings, both in city time: never as Date, which would read them in
+ * the device's zone.
+ */
+export function upcomingHours<T extends { time: string }>(
+  hours: readonly T[],
+  cityNow: LocalDateTime,
+  count: number,
+): T[] {
+  const currentHour = `${cityNow.date}T${cityNow.time.slice(0, HOUR_DIGITS)}:00`;
+  return hours.filter((hour) => hour.time >= currentHour).slice(0, count);
+}
+
 /** "2026-12-04T07:40" → "07:40". The wall clock of the city, whatever the device's zone. */
 export function formatLocalTime(value: string): string {
   return parseLocalDateTime(value).time;

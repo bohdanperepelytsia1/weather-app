@@ -87,6 +87,13 @@ export const uk = {
       many: 'Прогноз на {count} днів',
       other: 'Прогноз на {count} дня',
     },
+    hourlyTitle: {
+      one: 'Найближча {count} година',
+      few: 'Найближчі {count} години',
+      many: 'Найближчі {count} годин',
+      other: 'Найближчі {count} години',
+    },
+    nowShort: 'Зараз',
     maxTemperature: 'Максимум',
     minTemperature: 'Мінімум',
     minCaption: 'мін',
