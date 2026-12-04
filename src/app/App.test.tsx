@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { mockApi } from '../../tests/helpers/mockApi';
 import { App } from './App';
+import { config } from '../config';
 import { t } from '../i18n';
+import { placeSearch } from './placeUrl';
 
 // jsdom keeps history between tests: start every test without a place in the URL.
 beforeEach(() => {
@@ -106,3 +108,62 @@ describe('App', () => {
     expect(screen.getByRole('status')).toHaveTextContent(t.app.searchHint);
   });
 });
+
+describe('start screen', () => {
+  const lviv = {
+    name: 'Львів',
+    region: 'Львівська область, Україна',
+    latitude: 49.8383,
+    longitude: 24.0232,
+  };
+
+  it('opens the last opened city, without a step for Back', async () => {
+    mockApi();
+    const { unmount } = render(<App />);
+    await choose('Київ', /Місто Київ/);
+    await screen.findByRole('heading', { level: 2, name: 'Київ' });
+    unmount();
+
+    window.history.replaceState(null, '', '/');
+    const historyLength = window.history.length;
+    render(<App />);
+
+    const heading = screen.getByRole('heading', { level: 2, name: 'Київ' });
+    // A restored city is not a choice: focus stays where the page starts.
+    expect(heading).not.toHaveFocus();
+    expect(new URLSearchParams(window.location.search).get('name')).toBe('Київ');
+    expect(window.history.length).toBe(historyLength);
+  });
+
+  it('a link with a place wins over the last city', () => {
+    mockApi();
+    localStorage.setItem(config.storage.lastPlaceKey, JSON.stringify(lviv));
+    window.history.replaceState(null, '', `/${placeSearch(kyivPlace)}`);
+    render(<App />);
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Київ' })).toBeInTheDocument();
+  });
+
+  it('a broken link stays "no place", even with a last city saved', () => {
+    localStorage.setItem(config.storage.lastPlaceKey, JSON.stringify(lviv));
+    window.history.replaceState(null, '', '/?lat=abc&lon=30&name=X');
+    render(<App />);
+
+    expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument();
+  });
+
+  it('a broken saved city means the usual empty start', () => {
+    localStorage.setItem(config.storage.lastPlaceKey, JSON.stringify({ ...lviv, latitude: 999 }));
+    render(<App />);
+
+    expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(t.app.searchHint);
+  });
+});
+
+const kyivPlace = {
+  name: 'Київ',
+  region: 'Місто Київ, Україна',
+  latitude: 50.4547,
+  longitude: 30.5238,
+};

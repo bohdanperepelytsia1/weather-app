@@ -19,15 +19,21 @@ const getSearch = () => window.location.search;
  * The place from the URL, and a way to choose another one.
  * Choosing pushes a history entry, so Back returns to the previous city.
  */
-export function usePlace(): [Place | undefined, (place: Place) => void] {
+export function usePlace(): [
+  Place | undefined,
+  (place: Place, options?: { replace?: boolean }) => void,
+] {
   // The search string is a primitive: equal strings mean no re-render.
   const search = useSyncExternalStore(subscribe, getSearch);
   const place = useMemo(() => readPlace(search), [search]);
 
-  const choose = useCallback((next: Place) => {
+  const choose = useCallback((next: Place, { replace = false }: { replace?: boolean } = {}) => {
     const nextSearch = placeSearch(next);
     if (nextSearch === window.location.search) return;
-    window.history.pushState(null, '', `${window.location.pathname}${nextSearch}`);
+    const url = `${window.location.pathname}${nextSearch}`;
+    // replace: restoring the last city at start must not add a history entry.
+    if (replace) window.history.replaceState(null, '', url);
+    else window.history.pushState(null, '', url);
     window.dispatchEvent(new Event(NAVIGATION_EVENT));
   }, []);
 

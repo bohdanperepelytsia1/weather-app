@@ -13,12 +13,14 @@ import { formatMessage } from '../i18n/format';
 import { Layout } from '../ui/Layout';
 import { placeFromCity } from './placeUrl';
 import { createQueryClient } from './queryClient';
+import { useLastPlace } from './useLastPlace';
 import { usePlace } from './usePlace';
 import styles from './App.module.css';
 
 export function App() {
   const [queryClient] = useState(createQueryClient);
   const [place, choosePlace] = usePlace();
+  useLastPlace(place, choosePlace);
   const headingRef = useRef<HTMLHeadingElement>(null);
   // Focus moves only after a choice in the list, never on page load or Back.
   const focusAfterChoice = useRef(false);

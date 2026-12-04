@@ -12,6 +12,6 @@ export function FavoritesProvider({
   children: ReactNode;
   store?: FavoritesStore | undefined;
 }) {
-  const [value] = useState(() => store ?? createFavoritesStore(config.favorites.storageKey));
+  const [value] = useState(() => store ?? createFavoritesStore(config.storage.favoritesKey));
   return <FavoritesContext.Provider value={value}>{children}</FavoritesContext.Provider>;
 }

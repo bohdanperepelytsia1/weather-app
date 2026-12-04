@@ -7,7 +7,7 @@ import { config } from '../../config';
 import { t } from '../../i18n';
 import { formatMessage } from '../../i18n/format';
 
-const KEY = config.favorites.storageKey;
+const KEY = config.storage.favoritesKey;
 const kyiv = { name: 'Київ', region: 'Місто Київ, Україна', latitude: 50.4547, longitude: 30.5238 };
 const lviv = {
   name: 'Львів',

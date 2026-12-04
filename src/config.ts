@@ -24,9 +24,11 @@ export const config = {
       precipitation: 'mm',
     },
   },
-  favorites: {
+  storage: {
     // Bump the version when the stored shape changes: old data is then ignored, not misread.
-    storageKey: 'weather.favorites.v1',
+    favoritesKey: 'weather.favorites.v1',
+    // The start screen opens the last city (docs/PLAN.md, decisions).
+    lastPlaceKey: 'weather.lastPlace.v1',
   },
   query: {
     staleTimeMs: 10 * 60_000,
