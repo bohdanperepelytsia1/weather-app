@@ -1,0 +1,121 @@
+import { config } from '../config';
+import { buildUrl, getJson } from './openMeteo';
+import type { Coordinates, CurrentWeather, DailyForecast, Forecast } from './types';
+import {
+  requireArray,
+  requireNullableNumber,
+  requireNullableNumberItem,
+  requireNumber,
+  requireRecord,
+  requireString,
+  requireStringItem,
+  type JsonRecord,
+} from './validate';
+
+// Fields are dictated by what the UI shows, not by settings, so they live here and not in config.
+const CURRENT_FIELDS = [
+  'temperature_2m',
+  'apparent_temperature',
+  'relative_humidity_2m',
+  'precipitation',
+  'weather_code',
+  'is_day',
+  'wind_speed_10m',
+  'wind_direction_10m',
+] as const;
+
+const DAILY_NUMERIC_FIELDS = [
+  'weather_code',
+  'temperature_2m_max',
+  'temperature_2m_min',
+  'precipitation_sum',
+  'precipitation_probability_max',
+  'wind_speed_10m_max',
+] as const;
+
+const DAILY_TIME_FIELDS = ['sunrise', 'sunset'] as const;
+
+/**
+ * Current weather and the daily forecast for a location.
+ * timezone=auto makes every time field city-local; we keep the default iso8601 format
+ * and never convert those strings to Date (see CLAUDE.md, "Час і таймзони").
+ */
+export async function getForecast(coords: Coordinates, signal?: AbortSignal): Promise<Forecast> {
+  const url = buildUrl(config.api.forecastUrl, {
+    latitude: coords.latitude,
+    longitude: coords.longitude,
+    timezone: 'auto',
+    forecast_days: config.forecast.days,
+    temperature_unit: config.forecast.units.temperature,
+    wind_speed_unit: config.forecast.units.windSpeed,
+    precipitation_unit: config.forecast.units.precipitation,
+    current: CURRENT_FIELDS.join(','),
+    daily: [...DAILY_NUMERIC_FIELDS, ...DAILY_TIME_FIELDS].join(','),
+  });
+  return parseForecastResponse(await getJson(url, { signal }));
+}
+
+export function parseForecastResponse(data: unknown): Forecast {
+  const body = requireRecord(data, 'response');
+  return {
+    timezone: requireString(body, 'timezone', 'response'),
+    current: parseCurrent(requireRecord(body.current, 'response.current')),
+    daily: parseDaily(requireRecord(body.daily, 'response.daily')),
+  };
+}
+
+function parseCurrent(current: JsonRecord): CurrentWeather {
+  const path = 'response.current';
+  const num = (key: (typeof CURRENT_FIELDS)[number]) => requireNullableNumber(current, key, path);
+  return {
+    time: requireString(current, 'time', path),
+    temperature: num('temperature_2m'),
+    apparentTemperature: num('apparent_temperature'),
+    relativeHumidity: num('relative_humidity_2m'),
+    precipitation: num('precipitation'),
+    weatherCode: num('weather_code'),
+    isDay: requireNumber(current, 'is_day', path) === 1,
+    windSpeed: num('wind_speed_10m'),
+    windDirection: num('wind_direction_10m'),
+  };
+}
+
+/** Open-Meteo returns daily data as parallel arrays; they must all have the same length. */
+function parseDaily(daily: JsonRecord): DailyForecast[] {
+  const path = 'response.daily';
+  const dates = requireArray(daily, 'time', path).map((value, i) =>
+    requireStringItem(value, `${path}.time[${i}]`),
+  );
+  const length = dates.length;
+
+  const numbers = (key: (typeof DAILY_NUMERIC_FIELDS)[number]) =>
+    requireArray(daily, key, path, length).map((value, i) =>
+      requireNullableNumberItem(value, `${path}.${key}[${i}]`),
+    );
+  const times = (key: (typeof DAILY_TIME_FIELDS)[number]) =>
+    requireArray(daily, key, path, length).map((value, i) =>
+      requireStringItem(value, `${path}.${key}[${i}]`),
+    );
+
+  const weatherCode = numbers('weather_code');
+  const temperatureMax = numbers('temperature_2m_max');
+  const temperatureMin = numbers('temperature_2m_min');
+  const precipitationSum = numbers('precipitation_sum');
+  const precipitationProbabilityMax = numbers('precipitation_probability_max');
+  const windSpeedMax = numbers('wind_speed_10m_max');
+  const sunrise = times('sunrise');
+  const sunset = times('sunset');
+
+  // Lengths are checked above, so every index below exists.
+  return dates.map((date, i) => ({
+    date,
+    weatherCode: weatherCode[i] ?? null,
+    temperatureMax: temperatureMax[i] ?? null,
+    temperatureMin: temperatureMin[i] ?? null,
+    precipitationSum: precipitationSum[i] ?? null,
+    precipitationProbabilityMax: precipitationProbabilityMax[i] ?? null,
+    windSpeedMax: windSpeedMax[i] ?? null,
+    sunrise: sunrise[i] ?? '',
+    sunset: sunset[i] ?? '',
+  }));
+}

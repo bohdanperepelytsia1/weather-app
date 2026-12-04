@@ -201,7 +201,7 @@ GitHub Actions на **GitHub-hosted** runner: lint, typecheck, test (у трьо
 **День 1** 0. Гігієна репозиторію: README у UTF-8, `.gitignore`, `.editorconfig`, `.gitattributes` (`* text=auto eol=lf`), `CLAUDE.md`, цей план.
 
 1. Scaffold: Vite + React + TS, ESLint, Prettier, Vitest, `.nvmrc`, CI-воркфлоу. Одразу каркаси `config.ts`, `i18n/uk.ts` і `styles/tokens.css`.
-2. `api/`: fetch-обгортка з таймаутом і типами помилок (`NotFound`, `Network`, `Timeout`, `Http`, `Parse`), геокодинг, прогноз. Тести на фікстурах, зокрема відповідь без поля `results`.
+2. `api/`: fetch-обгортка з таймаутом і типами помилок (`network`, `timeout`, `http`, `parse`; «не знайдено» — порожній список, не помилка), геокодинг, прогноз. Тести на фікстурах, зокрема відповідь без поля `results`.
 3. `domain/time.ts` + тести (розділ 5), прогін у трьох TZ.
 4. `domain/weatherCodes.ts` + описи в `uk.ts`: повна таблиця WMO-кодів, варіанти іконок для дня й ночі.
 5. Пошук: поле, debounce, скасування застарілих запитів, список варіантів, стани «не знайдено» та «помилка».
