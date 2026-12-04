@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
-import { placeSearch, readPlace, type Place } from './placeUrl';
+import type { Place } from '../domain/place';
+import { placeSearch, readPlace } from './placeUrl';
 
 const NAVIGATION_EVENT = 'weather:navigate';
 
