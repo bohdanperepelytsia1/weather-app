@@ -17,8 +17,8 @@ export function describeError(error: unknown): string {
       if (error.status !== undefined && error.status >= HTTP_SERVER_ERROR_MIN) {
         return t.errors.server;
       }
-      return t.errors.generic;
+      return t.errors.badResponse;
     case 'parse':
-      return t.errors.generic;
+      return t.errors.badResponse;
   }
 }

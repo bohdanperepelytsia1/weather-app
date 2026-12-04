@@ -9,8 +9,8 @@ describe('describeError', () => {
     ['timeout', new ApiError('timeout', 'x'), t.errors.timeout],
     ['HTTP 429', new ApiError('http', 'x', { status: 429 }), t.errors.tooManyRequests],
     ['HTTP 503', new ApiError('http', 'x', { status: 503 }), t.errors.server],
-    ['HTTP 400', new ApiError('http', 'x', { status: 400 }), t.errors.generic],
-    ['bad data', new ApiError('parse', 'x'), t.errors.generic],
+    ['HTTP 400', new ApiError('http', 'x', { status: 400 }), t.errors.badResponse],
+    ['bad data', new ApiError('parse', 'x'), t.errors.badResponse],
     ['a bug', new TypeError('x is undefined'), t.errors.generic],
   ])('%s', (_name, error, expected) => {
     expect(describeError(error)).toBe(expected);
