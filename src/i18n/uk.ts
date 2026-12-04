@@ -99,6 +99,9 @@ export const uk = {
     // Back from a chosen day to the next hours (wide screens, left column).
     showUpcoming: 'Найближчі години',
     noHours: 'Погодинних даних для цього дня немає.',
+    // Arrows on the hourly strip, for a mouse.
+    earlierHours: 'Раніші години',
+    laterHours: 'Пізніші години',
     maxTemperature: 'Максимум',
     minTemperature: 'Мінімум',
     minCaption: 'мін',

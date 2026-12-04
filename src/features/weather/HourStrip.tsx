@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { HourlyForecast } from '../../api/types';
 import { currentHourStart, formatLocalTime, type LocalDateTime } from '../../domain/time';
 import { weatherIcon } from '../../domain/weatherCodes';
@@ -19,21 +20,52 @@ interface HourStripProps {
 }
 
 const MIDNIGHT = 'T00:00';
+// An arrow scrolls by most of the visible width: the last hours stay in view as a cue.
+const ARROW_SCROLL_SHARE = 0.8;
+// Sub-pixel scroll positions: "at the end" with half a pixel to go is at the end.
+const EDGE_TOLERANCE_PX = 1;
 
-/** Hours as a strip that scrolls sideways: by touch, trackpad, keyboard (it is focusable). */
+/**
+ * Hours as a strip that scrolls sideways: by touch, trackpad, keyboard (the strip is
+ * focusable), and with a mouse by the arrows on its edges.
+ */
 export function HourStrip({ hours, cityNow, labelledBy, dayLabels = false }: HourStripProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ start: true, end: true });
   const nowHour = currentHourStart(cityNow);
   const nowIndex = hours.findIndex((hour) => hour.time === nowHour);
   // Which hours are shown, as a value: the array itself is new on every render.
   const shown = `${hours[0]?.time ?? ''}/${hours.length}`;
+
+  const measure = useCallback(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    const { scrollLeft, clientWidth, scrollWidth } = scroller;
+    setEdges({
+      start: scrollLeft <= EDGE_TOLERANCE_PX,
+      end: scrollLeft + clientWidth >= scrollWidth - EDGE_TOLERANCE_PX,
+    });
+  }, []);
 
   // Today's hours open at the current hour; the earlier ones are a scroll to the left.
   useEffect(() => {
     const scroller = scrollerRef.current;
     const item = nowIndex > 0 ? scroller?.querySelectorAll('li')[nowIndex] : undefined;
     if (scroller && item) scroller.scrollLeft = item.offsetLeft;
-  }, [shown, nowIndex]);
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [shown, nowIndex, measure]);
+
+  const scrollByPage = (direction: 1 | -1) => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    scroller.scrollBy({
+      left: direction * scroller.clientWidth * ARROW_SCROLL_SHARE,
+      behavior: reduceMotion ? 'auto' : 'smooth',
+    });
+  };
 
   return (
     <div className={styles.strip}>
@@ -44,6 +76,7 @@ export function HourStrip({ hours, cityNow, labelledBy, dayLabels = false }: Hou
         role="region"
         aria-labelledby={labelledBy}
         tabIndex={0}
+        onScroll={measure}
       >
         <ol className={styles.hours}>
           {hours.map((hour, index) => {
@@ -75,6 +108,30 @@ export function HourStrip({ hours, cityNow, labelledBy, dayLabels = false }: Hou
           })}
         </ol>
       </div>
+      {/* For a mouse only (CSS shows them on fine pointers): the keyboard scrolls the strip
+          itself, so the arrows stay out of the tab order and of the reading order. */}
+      <button
+        type="button"
+        className={`${styles.arrow} ${styles.previous}`}
+        hidden={edges.start}
+        tabIndex={-1}
+        aria-hidden="true"
+        title={t.forecast.earlierHours}
+        onClick={() => scrollByPage(-1)}
+      >
+        <ChevronLeft className={styles.arrowIcon} aria-hidden focusable={false} />
+      </button>
+      <button
+        type="button"
+        className={`${styles.arrow} ${styles.next}`}
+        hidden={edges.end}
+        tabIndex={-1}
+        aria-hidden="true"
+        title={t.forecast.laterHours}
+        onClick={() => scrollByPage(1)}
+      >
+        <ChevronRight className={styles.arrowIcon} aria-hidden focusable={false} />
+      </button>
     </div>
   );
 }

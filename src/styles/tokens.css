@@ -8,6 +8,7 @@
  *   desktop: 960px
  * The desktop one is also needed in JS (which day's hours the left column shows):
  * WIDE_SCREEN_QUERY in src/app/useWideScreen.ts. Change both together.
+ * Pointer-only extras (arrows on the hourly strip): (hover: hover) and (pointer: fine).
  * Container queries (a component sized by its own width, not the window):
  *   current weather card: 34rem (details in one row)
  */
@@ -65,6 +66,7 @@
   --radius-sm: 6px;
   --radius-md: 12px;
   --radius-lg: 16px;
+  --radius-round: 50%;
   --shadow-card: 0 1px 3px rgb(0 0 0 / 8%), 0 4px 12px rgb(0 0 0 / 6%);
   --shadow-raised: 0 4px 12px rgb(0 0 0 / 12%), 0 12px 32px rgb(0 0 0 / 12%);
   --color-backdrop: rgb(15 19 26 / 45%);
