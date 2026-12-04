@@ -166,8 +166,9 @@ npm run format:check
 - `scripts/deploy.sh` працює без sudo: lint, typecheck, test, build на сервері, копіювання в `releases/<sha>` і атомарне перемикання симлінка `current`. nginx при цьому не перезавантажується.
 - `scripts/rollback.sh` повертає попередній реліз.
 - `scripts/update-nginx-conf.sh` запускається лише після зміни `deploy/nginx/weather.conf`: `sudo nginx -t`, потім `sudo systemctl reload nginx`, а якщо перевірка не пройшла — відкат конфігу. Права описані в `deploy/sudoers.example`: лише повні шляхи, без wildcard.
+- На сервері вже працює інший сайт на 80/443: погода — окремий віртуальний хост, наявний сайт не чіпаємо. У нашому конфігу немає `default_server` і параметрів сокета (`ipv6only`, `reuseport`), `listen` і для IPv4, і для IPv6; `http2` у `listen` повторює вибір наявного сайту (до nginx 1.25.1 він діє на весь порт). gzip і заголовки — у нашому `server`, не в `http {}`. Перед кожним `reload` — `nginx -t`. Покроково: `docs/SERVER-SETUP.md`.
 - У конфігу nginx не вмикай `open_file_cache`; `index.html`, `sw.js` і manifest віддаються з `no-cache`.
-- Сертифікати: лише `certbot certonly --webroot`. Не пропонуй `certbot --nginx`: він переписує конфіг, і той розходиться з версією в репозиторії.
+- Сертифікати: лише `certbot certonly --webroot`. Не пропонуй `certbot --nginx`: він переписує конфіг, і той розходиться з версією в репозиторії. Перший сертифікат: тимчасовий `deploy/nginx/weather-bootstrap.conf` лише на 80 → certbot → повний конфіг. Хук оновлення прив'язаний лише до нашого сертифіката (`--deploy-hook`), не в загальному `renewal-hooks/`.
 - Конфіги в `deploy/` не містять секретів. Публічний домен у репозиторії дозволений; IP-адреси сервера, локальні адреси мережі, токени DDNS і приватні ключі — ні.
 - Не пропонуй self-hosted GitHub runner: репозиторій публічний.
 

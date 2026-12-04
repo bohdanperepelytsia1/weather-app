@@ -16,7 +16,7 @@
 | Стан у URL                   | `?lat=…&lon=…&name=…`: посилання на місто можна надіслати, а оновлення сторінки його не губить.                                                             |
 | Можливість №7                | **Офлайн-режим (PWA)**: застосунок відкривається без інтернету й показує останній завантажений прогноз з позначкою «дані станом на …». Продовжує вимогу №5. |
 | Шрифти                       | Лише локальні: системний стек або self-hosted файли в бандлі. Жодних Google Fonts чи CDN.                                                                   |
-| Публічний доступ             | Безкоштовний домен → публічна IP → переадресація 80/443 на роутері → nginx + Let's Encrypt. Див. розділ 6.                                                  |
+| Публічний доступ             | Безкоштовний домен → публічна IP → nginx + Let's Encrypt, окремим віртуальним хостом поруч з наявним сайтом. Див. розділ 6.                                 |
 | Запуск деплою                | Вручну: `git push`, потім одна команда через SSH. Див. розділ 6.                                                                                            |
 | Атрибуція                    | «Weather data by Open-Meteo.com» (CC BY 4.0) у футері.                                                                                                      |
 
@@ -55,7 +55,8 @@ src/
   app/          App.tsx, query client + persister, синхронізація стану з URL, реєстрація SW
 public/         іконки PWA, favicon
 tests/fixtures/ збережені відповіді Open-Meteo для тестів
-deploy/         nginx/weather.conf, sudoers.example, certbot/reload-nginx.sh (renewal hook)
+deploy/         nginx/weather.conf, nginx/weather-bootstrap.conf (лише на 80, для першого сертифіката),
+                sudoers.example, certbot/reload-nginx.sh (renewal hook)
 scripts/        deploy.sh, rollback.sh, update-nginx-conf.sh
 ```
 
@@ -109,44 +110,61 @@ CSP дозволяє лише `'self'` для шрифтів і стилів. З
 
 ## 6. Хостинг на локальному Ubuntu-сервері
 
+На сервері вже працює nginx з іншим сайтом на 80/443 (з HTTPS). Погода додається поруч як **окремий віртуальний хост** (свій `server_name`, свій файл у `sites-available`, свій сертифікат). Наявний сайт, його конфіги, сертифікати й хуки не змінюються. Покрокове налаштування: [docs/SERVER-SETUP.md](SERVER-SETUP.md).
+
 ### Топологія
 
 ```
-Браузер ──HTTPS──▶ <домен> ──DNS──▶ публічна IP ──роутер: 80/443──▶ nginx (Ubuntu)
-                                                                   └─▶ /var/www/weather/current → releases/<sha>/
+Браузер ──HTTPS──▶ <домен> ──DNS (A, AAAA)──▶ публічна IPv4 / IPv6 ──роутер: 80/443──▶ nginx (Ubuntu)
+                                                                    ├─▶ наявний сайт (не чіпаємо)
+                                                                    └─▶ server_name <домен> → /var/www/weather/current → releases/<sha>/
    │
    └──HTTPS──▶ api.open-meteo.com / geocoding-api.open-meteo.com   (напряму з браузера)
 ```
 
-Сервер віддає лише статичні файли. Node-процесу в продакшні немає.
+Сервер віддає лише статичні файли. Node-процесу в продакшні немає. nginx вибирає сайт за `Host` (на 80) і за SNI (на 443), тож обидва сайти ділять ті самі порти.
 
 ### Публічний доступ: домен + публічна IP
 
 Тунелі (Cloudflare Tunnel, Tailscale Funnel) розглядалися й відкинуті: є публічна IP, тож посередник не потрібен, а маршрут запиту простіший і повністю під нашим контролем.
 
-**Перевірити до налаштування:**
+Переадресація 80/443 на роутері й відкриті порти в `ufw` уже є для наявного сайту: CGNAT і блокування портів провайдером тим самим виключені. Перевірити лишається:
 
-- **IP справді публічна, а не за CGNAT провайдера.** WAN-адреса в налаштуваннях роутера має збігатися з `curl ifconfig.me`. Якщо адреси різні, переадресація портів не спрацює, і доведеться повертатися до тунелю.
-- **IP статична чи динамічна.** Якщо динамічна, потрібне автооновлення DNS-запису (наприклад, cron-скрипт DDNS-провайдера, такого як DuckDNS). Токен DDNS живе лише на сервері.
-- **Провайдер не блокує вхідні 80/443.** Якщо 80 заблоковано, сертифікат доведеться отримувати через DNS-01 challenge замість HTTP-01.
-- **Безкоштовний домен підтримується Let's Encrypt** і має стабільний DNS (DuckDNS, No-IP, eu.org тощо).
+- **Безкоштовний домен підтримується Let's Encrypt** і має стабільний DNS (DuckDNS, No-IP, eu.org тощо). Якщо IP динамічна, DNS-запис оновлюється автоматично (DDNS, cron); токен DDNS живе лише на сервері.
+- **IPv6.** nginx слухає і IPv4, і IPv6, але запис `AAAA` додається, лише коли IPv6 справді доходить до сервера ззовні: роутер пропускає вхідні 80/443 на IPv6-адресу сервера (NAT для IPv6 немає, це окреме правило фаєрволу), `ufw` має `IPV6=yes`, а адреса сервера стабільна (не тимчасова privacy-адреса; якщо префікс провайдера змінюється, `AAAA` теж оновлює DDNS). Неробочий `AAAA` гірший, ніж його відсутність: Let's Encrypt перевіряє домен спершу по IPv6, і видача сертифіката впаде, а частина відвідувачів не відкриє сайт.
 
-**Роутер:** переадресація TCP 80 і 443 → локальна IP сервера (на роутері закріпити для сервера статичну DHCP-адресу). SSH (22) назовні **не** пробрасувати.
+SSH (22) назовні не пробрасується.
 
-**TLS:** `certbot certonly --webroot -w /var/www/letsencrypt -d <домен>`. Режим `--nginx` не використовується: certbot сам переписав би конфіг nginx, і той розійшовся б із версією в репозиторії. Сертифікат оновлюється автоматично (`certbot.timer`), а renewal hook `deploy/certbot/reload-nginx.sh` перезавантажує nginx. Hook виконується від root, тож sudoers йому не потрібен.
+### TLS: перший сертифікат і оновлення
+
+Лише `certbot certonly --webroot -w /var/www/letsencrypt -d <домен>`. Режим `--nginx` не використовується: certbot сам переписав би конфіги nginx (і наш, і, можливо, чужий), і вони розійшлися б із версіями в репозиторії.
+
+Повний конфіг посилається на файли сертифіката, яких до першої видачі немає, і з ним `nginx -t` не пройде. Тому перший сертифікат отримується в три кроки:
+
+1. **Тимчасовий конфіг лише на 80** (`deploy/nginx/weather-bootstrap.conf`): `server_name <домен>`, `/.well-known/acme-challenge/` з `/var/www/letsencrypt`, усе інше `404`. `nginx -t` → `reload`.
+2. **`certbot certonly --webroot`**, спершу з `--dry-run` (тестовий сервер Let's Encrypt, без ризику впертися в ліміти), потім справжній.
+3. **Повний конфіг** (`deploy/nginx/weather.conf`) замість тимчасового. `nginx -t` → `reload`.
+
+Перед **кожним** `reload` виконується `nginx -t`: він перевіряє весь конфіг nginx, разом із чужим сайтом, і помилка в нашому файлі не повинна покласти обидва сайти.
+
+Оновлення сертифіката: `certbot.timer`. Хук `deploy/certbot/reload-nginx.sh` (`nginx -t && systemctl reload nginx`) прив'язується лише до нашого сертифіката (`--deploy-hook` при першій видачі зберігається в його `renewal/<домен>.conf`), а не кладеться в загальний `renewal-hooks/deploy/`, який діяв би й на сертифікати наявного сайту. Хук виконується від root, тому запускається його копія, що належить root (`/usr/local/sbin/weather-reload-nginx`), а не файл із `/opt/weather`, який може змінити користувач `deploy`.
 
 HTTPS обов'язковий: без нього service worker не зареєструється.
 
 ### nginx (`deploy/nginx/weather.conf`)
 
-- `server :80`: лише `/.well-known/acme-challenge/` (з `/var/www/letsencrypt`) і `301` на HTTPS для решти запитів.
-- `server :443 ssl http2`: сертифікати з `/etc/letsencrypt/live/<домен>/`, лише TLS 1.2/1.3, HSTS (`max-age=31536000`, без `preload`, бо домен безкоштовний і може змінитися).
+- `listen 80; listen [::]:80;` і `listen 443 ssl; listen [::]:443 ssl;`, **без `default_server`**: запити на голу IP і з чужим `Host` і далі обробляє той, хто обробляв їх до нас. Параметри сокета (`ipv6only`, `reuseport`, `backlog` тощо) не дописуються: на одну адресу:порт їх можна задати лише один раз, і вони вже можуть стояти в конфігу наявного сайту.
+- **Неявний default server.** Якщо для якоїсь адреси:порту ніде немає `default_server`, nginx бере перший завантажений `server` з таким `listen` (файли `sites-enabled/*` читаються за алфавітом). Тому до встановлення перевіряється `nginx -T | grep default_server`, а відповідь на запит із невідомим `Host` порівнюється до й після. Окремий випадок: якщо наявний сайт не слухає IPv6, наш `server` стає єдиним, а отже й default, на `[::]:80` і `[::]:443`. Це прийнятно, бо `AAAA` є лише в нашого домену, але це треба знати.
+- **HTTP/2.** У nginx до 1.25.1 (Ubuntu 24.04 має 1.24) `http2` — параметр `listen`, тобто властивість усього сокета: якщо ввімкнути його лише в нас, він увімкнеться й для чужого сайту. Тому наш конфіг повторює вибір наявного сайту. З 1.25.1 є окрема директива `http2 on;` для одного `server`.
+- `ssl_certificate` з `/etc/letsencrypt/live/<домен>/`, `ssl_protocols TLSv1.2 TLSv1.3`. Частину параметрів TLS nginx бере з default server адреси:порту, тож фактичні протоколи перевіряються ззовні (`openssl s_client`), а не з конфігу.
+- HSTS (`max-age=31536000`) без `includeSubDomains` і без `preload`: домен безкоштовний і може змінитися.
 - `server_name` — реальний публічний домен: він однаково буде в README як посилання на застосунок. IP сервера в конфіг не потрапляє.
-- Запит за IP або чужим `Host` (default server) → `444`: відсікає сканери, які перебирають IP.
+- `server :80`: `/.well-known/acme-challenge/` з `/var/www/letsencrypt` і `301` на HTTPS для решти запитів.
 - `root /var/www/weather/current;`, SPA-fallback `try_files $uri /index.html;`.
+- Окремі логи (`/var/log/nginx/weather.access.log`, `weather.error.log`), щоб не змішувати з наявним сайтом.
 - `open_file_cache` **не** вмикати: інакше nginx деякий час віддаватиме файли старого релізу після перемикання симлінка.
-- Кешування: `index.html`, `sw.js`, `registerSW.js`, `manifest.webmanifest` — `no-cache`; `/assets/*` (хешовані імена) — `max-age=31536000, immutable`.
-- gzip для js, css, svg, json, webmanifest.
+- Кешування: `index.html`, `sw.js`, `manifest.webmanifest` — `no-cache`; `/assets/*` (хешовані імена) — `max-age=31536000, immutable`.
+- gzip для js, css, svg, json, webmanifest — у нашому `server`, не в `http {}`, щоб не змінювати поведінку наявного сайту.
 - CSP:
   `default-src 'self'; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com; font-src 'self'; style-src 'self'; img-src 'self' data:; worker-src 'self'; manifest-src 'self'`.
   Плюс `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`.
@@ -169,32 +187,33 @@ SSH доступний лише з локальної мережі (або че�
 1. `git fetch` + `git checkout --detach origin/main` у `/opt/weather`.
 2. `npm ci` → `npm run lint` → `npm run typecheck` → `npm test` → `npm run build`. Якщо будь-який крок падає, деплой зупиняється, а продакшн лишається на старій версії.
 3. Копіювання `dist/` у `/var/www/weather/releases/<short-sha>/`.
-4. Атомарне перемикання: `ln -sfn releases/<sha> current.tmp && mv -T current.tmp current`. Перезавантажувати nginx для цього не треба.
+4. Атомарне перемикання: `ln -sfn releases/<sha> current.tmp && mv -T current.tmp current`. Перезавантажувати nginx для цього не треба, тож наявний сайт деплой не зачіпає взагалі.
 5. Зберігаються 5 останніх релізів. `scripts/rollback.sh` перемикає `current` на попередній.
 6. У кінці виводиться SHA і час релізу; той самий SHA видно у футері застосунку.
 
 ### `scripts/update-nginx-conf.sh` (лише коли змінився `deploy/nginx/weather.conf`)
 
-Копіює конфіг, потім `sudo nginx -t && sudo systemctl reload nginx`. Якщо `nginx -t` не пройшов, повертає попередній конфіг. Права в `deploy/sudoers.example` (встановлюється в `/etc/sudoers.d/weather` через `visudo -f`):
+Зберігає поточний `/etc/nginx/sites-available/weather.conf`, ставить новий, потім `sudo nginx -t && sudo systemctl reload nginx`. Якщо `nginx -t` не пройшов, повертає збережений файл і **не** перезавантажує nginx: працюють обидва сайти на старому конфігу. Скрипт торкається лише нашого файлу. Права в `deploy/sudoers.example` (встановлюється в `/etc/sudoers.d/weather` через `visudo -f`):
 
 ```
 deploy ALL=(root) NOPASSWD: /usr/sbin/nginx -t, /usr/bin/systemctl reload nginx, /usr/bin/install -m 644 /opt/weather/deploy/nginx/weather.conf /etc/nginx/sites-available/weather.conf
 ```
 
-Лише повні шляхи й точні аргументи, без wildcard.
+Лише повні шляхи й точні аргументи, без wildcard. Тимчасовий конфіг і сертифікат ставить адміністратор вручну (розділ «TLS»), а не `deploy`.
 
 ### CI
 
 GitHub Actions на **GitHub-hosted** runner: lint, typecheck, test (у чотирьох TZ), build для кожного push і PR. Self-hosted runner свідомо не використовується: репозиторій публічний.
 
-### Підготовка сервера (одноразово, піде в README)
+### Підготовка сервера (одноразово)
 
-- `apt install nginx git`; Node 24 LTS (NodeSource або nvm для користувача `deploy`).
-- Користувач `deploy`, власник `/opt/weather` і `/var/www/weather`; sudoers із `deploy/sudoers.example`.
-- `ufw`: 80/443 з будь-якої адреси, SSH лише з локальної підмережі, решта закрита.
+Покроково, з командами й перевірками: [docs/SERVER-SETUP.md](SERVER-SETUP.md). Коротко:
+
+- Node 24 LTS для користувача `deploy`; користувач `deploy` — власник `/opt/weather` і `/var/www/weather`; sudoers із `deploy/sudoers.example`.
 - `unattended-upgrades` увімкнено: сервер стоїть в інтернеті.
-- DNS-запис домену → публічна IP; за потреби DDNS-оновлення (cron).
-- Переадресація 80/443 на роутері, `certbot certonly --webroot`, renewal hook.
+- DNS: `A` (і `AAAA`, якщо IPv6 доходить ззовні) → сервер; за потреби DDNS.
+- Перший сертифікат: тимчасовий конфіг на 80 → `certbot certonly --webroot` → повний конфіг, перед кожним `reload` — `nginx -t`.
+- Перевірка, що наявний сайт працює як раніше, по IPv4 і IPv6.
 
 ## 7. Етапи та коміти
 
@@ -215,14 +234,15 @@ GitHub Actions на **GitHub-hosted** runner: lint, typecheck, test (у чоти
 8. Стани помилок і «Повторити» для всіх запитів; поведінка без мережі.
 9. Мобільна верстка й дизайн (токени, шрифти лише локальні); перевірка на 360px, iOS Safari, Android Chrome; доступність (контраст, фокус, `aria-live` для помилок).
 10. Офлайн: persister для TanStack Query, `vite-plugin-pwa`, `DataFreshness`, підказка про оновлення (`OfflineBanner` зроблено на етапі 8). Минулі дні у збережених даних (`date < cityToday`) приховуються, з тестом на прогноз, збережений учора (розділ 5, «Офлайн»).
-11. `deploy/` і `scripts/`, налаштування сервера, перший деплой, перевірка за публічним посиланням з мобільного інтернету.
+11. `deploy/` і `scripts/`, налаштування сервера (окремий віртуальний хост поруч з наявним сайтом, [docs/SERVER-SETUP.md](SERVER-SETUP.md)), перший деплой, перевірка за публічним посиланням з мобільного інтернету.
 12. README (усі обов'язкові розділи, включно з обмеженнями офлайн-режиму), перевірка `ai-sessions/` на секрети, запуск за README з чистого клону. Останній прохід по коду: числа й рядки, які мають жити в конфігу, `uk.ts` або токенах.
 
 ## 8. Перевірка перед здачею
 
 - [ ] Посилання відкривається з телефона через мобільний інтернет (не з домашньої Wi-Fi).
-- [ ] `http://<домен>` перенаправляє на HTTPS; запит на голу IP не віддає застосунок; SSH з інтернету недоступний.
-- [ ] `sudo certbot renew --dry-run` проходить.
+- [ ] `http://<домен>` перенаправляє на HTTPS по IPv4 і IPv6 (`curl -4`, `curl -6` ззовні); SSH з інтернету недоступний.
+- [ ] Наявний сайт працює як раніше (HTTP і HTTPS, IPv4 і IPv6); запит на голу IP і з невідомим `Host` дає ту саму відповідь, що до встановлення погоди.
+- [ ] `sudo certbot renew --dry-run --cert-name <домен>` проходить.
 - [ ] Пошук «Київ», «Kyiv», «Одеса», «Odesa», «Springfield» (багато варіантів), «Кам'янець» з різними апострофами, «zzzzqq» (нічого не знайдено).
 - [ ] Місто в іншій таймзоні (Токіо, Окленд): година й «сьогодні» відповідають місцевим.
 - [ ] Обрані зберігаються після закриття браузера.
