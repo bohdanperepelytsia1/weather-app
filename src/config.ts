@@ -24,6 +24,10 @@ export const config = {
       precipitation: 'mm',
     },
   },
+  favorites: {
+    // Bump the version when the stored shape changes: old data is then ignored, not misread.
+    storageKey: 'weather.favorites.v1',
+  },
   query: {
     staleTimeMs: 10 * 60_000,
     // Max automatic retries, only for errors a repeat can fix (see isRetryableError).

@@ -1,36 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import forecastKyiv from '../../tests/fixtures/forecast-kyiv.json';
-import kyiv from '../../tests/fixtures/geocoding-kyiv.json';
-import springfield from '../../tests/fixtures/geocoding-springfield.json';
-import { mockFetch } from '../../tests/helpers/fetchMock';
-import { config } from '../config';
+import { mockApi } from '../../tests/helpers/mockApi';
 import { App } from './App';
 import { t } from '../i18n';
 
 // jsdom keeps history between tests: start every test without a place in the URL.
 beforeEach(() => {
   window.history.replaceState(null, '', '/');
+  localStorage.clear();
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
-
-/** Geocoding answers by name, the forecast answers with the real Kyiv response. */
-function mockApi() {
-  return mockFetch((input) => {
-    const url = new URL(String(input));
-    const body = url.href.startsWith(config.api.forecastUrl)
-      ? forecastKyiv
-      : url.searchParams.get('name') === 'Springfield'
-        ? springfield
-        : kyiv;
-    return Promise.resolve(
-      new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } }),
-    );
-  });
-}
 
 async function choose(query: string, option: RegExp) {
   fireEvent.change(screen.getByRole('searchbox', { name: t.search.label }), {

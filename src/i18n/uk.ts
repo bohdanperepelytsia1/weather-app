@@ -31,6 +31,17 @@ export const uk = {
     notFoundHint: 'Перевірте написання, зокрема апостроф, або введіть назву англійською.',
     errorTitle: 'Не вдалося виконати пошук',
   },
+  favorites: {
+    title: 'Обрані',
+    // Toggle button: the name stays the same, aria-pressed says whether it is on.
+    toggle: 'Обране місто',
+    addHint: 'Додати в обрані',
+    removeHint: 'Прибрати з обраних',
+    removeCity: 'Прибрати {city} з обраних',
+    removed: '{city} прибрано з обраних.',
+    undo: 'Повернути',
+    notPersistent: 'Браузер не дає зберегти обрані: вони зникнуть, коли ви закриєте вкладку.',
+  },
   geo: {
     north: 'пн. ш.',
     south: 'пд. ш.',
