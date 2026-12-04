@@ -1,5 +1,3 @@
-import { t } from '../i18n';
-
 /**
  * City-local date and time helpers. See CLAUDE.md, "Час і таймзони".
  *
@@ -10,6 +8,9 @@ import { t } from '../i18n';
  *
  * "Now" in a city is the only thing that needs a real instant: it is computed with
  * Intl.DateTimeFormat and the city's IANA time zone.
+ *
+ * The module is pure: no UI texts, and the display locale is a parameter (callers pass t.locale).
+ * Words such as "Сьогодні" are picked by the UI from relativeDay().
  */
 
 // ---------------------------------------------------------------------------------------------
@@ -163,7 +164,7 @@ function formatter(
   key: string,
   timeZone: string,
   options: Intl.DateTimeFormatOptions,
-  locale: string = t.locale,
+  locale: string,
 ): Intl.DateTimeFormat {
   const zone = resolveTimeZone(timeZone);
   const cacheKey = `${key}|${zone}|${locale}`;
@@ -200,13 +201,13 @@ export function nowInTimeZone(timeZone: string, nowMs: number = Date.now()): Loc
 }
 
 /** A real instant (e.g. when data was saved) shown in the city's time: "4 грудня о 17:45". */
-export function formatMoment(epochMs: number, timeZone: string): string {
-  return formatter('moment', timeZone, {
-    day: 'numeric',
-    month: 'long',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(epochMs);
+export function formatMoment(epochMs: number, timeZone: string, locale: string): string {
+  return formatter(
+    'moment',
+    timeZone,
+    { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' },
+    locale,
+  ).format(epochMs);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -221,33 +222,33 @@ function formatCalendarDate(
   value: string,
   key: string,
   options: Intl.DateTimeFormatOptions,
+  locale: string,
 ): string {
-  return formatter(key, 'UTC', options).format(toUtcMs(parseIsoDate(value)));
+  return formatter(key, 'UTC', options, locale).format(toUtcMs(parseIsoDate(value)));
 }
 
-/** "пʼятниця" (long) or "пт" (short). */
-export function formatWeekday(value: string, style: 'long' | 'short' = 'long'): string {
-  return formatCalendarDate(value, `weekday-${style}`, { weekday: style });
+/** "пʼятниця" (long) or "пт" (short) for uk-UA. */
+export function formatWeekday(
+  value: string,
+  locale: string,
+  style: 'long' | 'short' = 'long',
+): string {
+  return formatCalendarDate(value, `weekday-${style}`, { weekday: style }, locale);
 }
 
-/** "4 грудня" */
-export function formatDayMonth(value: string): string {
-  return formatCalendarDate(value, 'day-month', { day: 'numeric', month: 'long' });
+/** "4 грудня" for uk-UA. */
+export function formatDayMonth(value: string, locale: string): string {
+  return formatCalendarDate(value, 'day-month', { day: 'numeric', month: 'long' }, locale);
 }
 
 export type RelativeDay = 'today' | 'tomorrow' | undefined;
 
-/** Relation of a forecast date to the city's own "today" (not the device's). */
+/**
+ * Relation of a forecast date to the city's own "today" (not the device's).
+ * Past dates (possible in data saved earlier) are also undefined: filter them before labelling.
+ */
 export function relativeDay(value: string, cityToday: string): RelativeDay {
   if (value === cityToday) return 'today';
   if (value === addDays(cityToday, 1)) return 'tomorrow';
   return undefined;
-}
-
-/** "Сьогодні", "Завтра" or the capitalized weekday: "Пʼятниця". */
-export function formatDayLabel(value: string, cityToday: string): string {
-  const relative = relativeDay(value, cityToday);
-  if (relative) return t.time[relative];
-  const weekday = formatWeekday(value);
-  return weekday.charAt(0).toLocaleUpperCase(t.locale) + weekday.slice(1);
 }

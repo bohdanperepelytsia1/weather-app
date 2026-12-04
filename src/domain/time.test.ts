@@ -1,8 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { t } from '../i18n';
 import {
   addDays,
-  formatDayLabel,
   formatDayMonth,
   formatLocalTime,
   formatMoment,
@@ -14,6 +12,9 @@ import {
   relativeDay,
   weekdayOf,
 } from './time';
+
+/** Expected strings below are Ukrainian; the app passes t.locale, which is this value. */
+const LOCALE = 'uk-UA';
 
 // Expected weekdays were cross-checked independently with Intl.DateTimeFormat in UTC.
 const SUNDAY = 0;
@@ -148,8 +149,8 @@ describe('formatMoment', () => {
   const SAVED_AT = Date.UTC(2026, 11, 4, 15, 45);
 
   it('shows an instant in the city time zone, not the device one', () => {
-    expect(formatMoment(SAVED_AT, 'Europe/Kyiv')).toBe('4 грудня о 17:45');
-    expect(formatMoment(SAVED_AT, 'Pacific/Auckland')).toBe('5 грудня о 04:45');
+    expect(formatMoment(SAVED_AT, 'Europe/Kyiv', LOCALE)).toBe('4 грудня о 17:45');
+    expect(formatMoment(SAVED_AT, 'Pacific/Auckland', LOCALE)).toBe('5 грудня о 04:45');
   });
 });
 
@@ -186,29 +187,19 @@ describe('time zone support', () => {
 
 describe('day labels', () => {
   it('formats weekday and date of a calendar date without shifting it', () => {
-    expect(formatWeekday('2026-12-04')).toBe('пʼятниця');
-    expect(formatWeekday('2026-12-04', 'short')).toBe('пт');
-    expect(formatDayMonth('2026-12-04')).toBe('4 грудня');
-    expect(formatDayMonth('2027-01-01')).toBe('1 січня');
+    expect(formatWeekday('2026-12-04', LOCALE)).toBe('пʼятниця');
+    expect(formatWeekday('2026-12-04', LOCALE, 'short')).toBe('пт');
+    expect(formatDayMonth('2026-12-04', LOCALE)).toBe('4 грудня');
+    expect(formatDayMonth('2027-01-01', LOCALE)).toBe('1 січня');
   });
 
-  it('labels days relative to the city today', () => {
-    expect(formatDayLabel('2026-12-04', '2026-12-04')).toBe(t.time.today);
-    expect(formatDayLabel('2026-12-05', '2026-12-04')).toBe(t.time.tomorrow);
-    expect(formatDayLabel('2026-12-07', '2026-12-04')).toBe('Понеділок');
-    expect(formatDayLabel('2026-12-31', '2026-12-30')).toBe(t.time.tomorrow);
+  it('tells today and tomorrow apart from other days', () => {
+    expect(relativeDay('2026-12-04', '2026-12-04')).toBe('today');
+    expect(relativeDay('2026-12-05', '2026-12-04')).toBe('tomorrow');
+    expect(relativeDay('2027-01-01', '2026-12-31')).toBe('tomorrow');
   });
 
-  it('uses the city date: in Auckland the first forecast day is already "today" while Kyiv is on the previous date', () => {
-    const now = Date.UTC(2026, 11, 4, 12, 0);
-    const aucklandToday = nowInTimeZone('Pacific/Auckland', now).date;
-    const kyivToday = nowInTimeZone('Europe/Kyiv', now).date;
-
-    expect(formatDayLabel('2026-12-05', aucklandToday)).toBe(t.time.today);
-    expect(formatDayLabel('2026-12-05', kyivToday)).toBe(t.time.tomorrow);
-  });
-
-  it('returns undefined for days that are neither today nor tomorrow', () => {
+  it('returns undefined for past days and days after tomorrow', () => {
     expect(relativeDay('2026-12-03', '2026-12-04')).toBeUndefined();
     expect(relativeDay('2026-12-06', '2026-12-04')).toBeUndefined();
   });

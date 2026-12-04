@@ -40,7 +40,7 @@ npm run format:check
 ## Архітектура
 
 - `src/api/`: лише HTTP і типи відповідей Open-Meteo. React тут не використовується.
-- `src/domain/`: чисті функції (час, WMO-коди, форматування). Без `fetch`, без React, покриті тестами.
+- `src/domain/`: чисті функції (час, WMO-коди, форматування). Без `fetch`, без React і без імпорту `i18n`, покриті тестами. Мова форматування передається параметром (`t.locale`), а слова на кшталт «Сьогодні» підставляє UI за значенням із domain (`'today'`).
 - `src/storage/`: доступ до `localStorage` для обраних. Компоненти не звертаються до `localStorage` напряму.
 - `src/features/*`: UI-фічі. Дані отримують через хуки TanStack Query, а не через `fetch` у компонентах.
 - `src/ui/`: спільні компоненти (`ErrorState`, `Skeleton`, `Layout`, `OfflineBanner`).
@@ -56,7 +56,7 @@ npm run format:check
 - Дати днів (`"2026-12-04"`) не перетворюються на `Date` парсером рядків. Розбирай рядок на рік, місяць і день; день тижня рахуй через `Date.UTC(y, m - 1, d)` + `getUTCDay()`.
 - Години (`"2026-12-04T14:00"`) показуй, беручи годину й хвилини з рядка.
 - «Зараз» у місті та «дані станом на …» — через `Intl.DateTimeFormat('uk-UA', { timeZone })` з IANA-таймзоною з відповіді API.
-- Не пиши форматування заново, використовуй готове з `time.ts`: `formatLocalTime` (години з рядка), `nowInTimeZone` (сьогоднішня дата й час міста), `formatDayLabel` («Сьогодні», «Завтра», «Пʼятниця» відносно дати міста), `formatWeekday`, `formatDayMonth`, `formatMoment` (момент у часі міста).
+- Не пиши форматування заново, використовуй готове з `time.ts`: `formatLocalTime` (години з рядка), `nowInTimeZone` (сьогоднішня дата й час міста), `relativeDay` (`'today'` / `'tomorrow'` відносно дати міста), `formatWeekday`, `formatDayMonth`, `formatMoment` (момент у часі міста). Підпис дня прогнозу («Сьогодні», «Завтра», «Пʼятниця») — `formatDayLabel` у `src/features/forecast/dayLabel.ts`.
 - Години лише з `hourCycle: 'h23'`, не `hour12: false`: деякі рушії показують північ як «24:05».
 - Таймзона з API може бути невідома браузеру: `Europe/Kyiv` існує лише з tzdata 2022b, старі браузери знають `Europe/Kiev`. `Intl` на невідомій зоні кидає `RangeError` і валить екран, тому зону завжди пропускай через `resolveTimeZone` (стара назва → UTC). ICU повертає `Europe/Kyiv` у `resolvedOptions()` як `Europe/Kiev`, тож не порівнюй назви зон рядками.
 - Не використовуй `utc_offset_seconds` для обчислень: він відповідає лише поточному моменту і ламається на тижні переходу на літній час.
