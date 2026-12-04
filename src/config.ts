@@ -26,6 +26,7 @@ export const config = {
   },
   query: {
     staleTimeMs: 10 * 60_000,
+    // Max automatic retries, only for errors a repeat can fix (see isRetryableError).
     retry: 2,
   },
 } as const;

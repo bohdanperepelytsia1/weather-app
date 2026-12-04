@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, buildUrl, getJson } from './openMeteo';
+import { ApiError, buildUrl, getJson, isRetryableError } from './openMeteo';
 import { mockFetch, mockFetchJson, mockHangingFetch } from '../../tests/helpers/fetchMock';
 import invalidLatitude from '../../tests/fixtures/forecast-error-invalid-latitude.json';
 
@@ -98,5 +98,22 @@ describe('buildUrl', () => {
     expect(buildUrl('https://x.test/s', { name: 'Кам’янець', count: 10, skip: undefined })).toBe(
       'https://x.test/s?name=%D0%9A%D0%B0%D0%BC%E2%80%99%D1%8F%D0%BD%D0%B5%D1%86%D1%8C&count=10',
     );
+  });
+});
+
+describe('isRetryableError', () => {
+  it.each([
+    ['network', new ApiError('network', 'x'), true],
+    ['HTTP 500', new ApiError('http', 'x', { status: 500 }), true],
+    ['HTTP 503', new ApiError('http', 'x', { status: 503 }), true],
+    ['HTTP 400', new ApiError('http', 'x', { status: 400 }), false],
+    ['HTTP 404', new ApiError('http', 'x', { status: 404 }), false],
+    ['HTTP 429', new ApiError('http', 'x', { status: 429 }), false],
+    ['timeout', new ApiError('timeout', 'x'), false],
+    ['parse', new ApiError('parse', 'x'), false],
+    ['cancellation', new DOMException('aborted', 'AbortError'), false],
+    ['programming error', new TypeError('x is undefined'), false],
+  ])('%s → %s', (_name, error, expected) => {
+    expect(isRetryableError(error)).toBe(expected);
   });
 });

@@ -29,6 +29,31 @@ export function isApiError(error: unknown): error is ApiError {
   return error instanceof ApiError;
 }
 
+const HTTP_SERVER_ERROR_MIN = 500;
+
+/**
+ * Whether repeating the same request automatically can help.
+ * - network, HTTP 5xx: transient (connection reset, overloaded server) → retry.
+ * - HTTP 4xx: the same request gets the same answer. 429 included: Open-Meteo limits
+ *   are per minute/day, an immediate retry only burns quota.
+ * - parse: the data will not change.
+ * - timeout: the user already waited config.api.requestTimeoutMs; retries would multiply
+ *   that before any message appears. The error screen offers a manual retry instead.
+ * - anything else (cancellation, bugs): never.
+ */
+export function isRetryableError(error: unknown): boolean {
+  if (!isApiError(error)) return false;
+  switch (error.kind) {
+    case 'network':
+      return true;
+    case 'http':
+      return error.status !== undefined && error.status >= HTTP_SERVER_ERROR_MIN;
+    case 'timeout':
+    case 'parse':
+      return false;
+  }
+}
+
 export interface GetJsonOptions {
   /** Cancellation from the caller (TanStack Query passes one). Not reported as ApiError. */
   signal?: AbortSignal | undefined;
