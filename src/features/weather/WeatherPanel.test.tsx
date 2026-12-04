@@ -3,6 +3,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import kyiv from '../../../tests/fixtures/forecast-kyiv.json';
 import polarNight from '../../../tests/fixtures/forecast-longyearbyen-polar-night.json';
 import { mockFetch, mockFetchJson, requestedUrl } from '../../../tests/helpers/fetchMock';
+import { stubWideScreen } from '../../../tests/helpers/media';
 import { renderWithClient } from '../../../tests/helpers/render';
 import { t } from '../../i18n';
 import { WeatherPanel } from './WeatherPanel';
@@ -169,6 +170,98 @@ describe('WeatherPanel', () => {
     mockFetchJson({ ...kyiv, timezone: 'Asia/Tokyo' });
     renderWithClient(<WeatherPanel coordinates={{ latitude: 35.6895, longitude: 139.6917 }} />);
     expect(await screen.findByText('Місцевий час 00:00')).toBeInTheDocument();
+  });
+
+  describe('a forecast day opens its hours (from the same response, no new request)', () => {
+    const dayButton = async (name: RegExp) => {
+      const rows = await dayRows();
+      const row = rows.find((item) => name.test(item.textContent ?? ''));
+      if (!row) throw new Error(`no row ${String(name)}`);
+      return within(row).getAllByRole('button')[0] as HTMLElement;
+    };
+    const hourTimes = (section: HTMLElement) =>
+      within(section)
+        .getAllByRole('listitem')
+        .map((item) => /\d\d:\d\d|Зараз/.exec(item.textContent ?? '')?.[0]);
+
+    it('on a phone, the day opens right in the list; a second press closes it', async () => {
+      const fetch = mockFetchJson(kyiv);
+      renderWithClient(<WeatherPanel coordinates={KYIV} />);
+      const tomorrow = await dayButton(/^Завтра/);
+      expect(tomorrow).toHaveAttribute('aria-expanded', 'false');
+
+      fireEvent.click(tomorrow);
+
+      expect(tomorrow).toHaveAttribute('aria-expanded', 'true');
+      const panel = document.getElementById(tomorrow.getAttribute('aria-controls') ?? '');
+      if (!panel) throw new Error('no hours under the day');
+      expect(within(panel).getByRole('region', { name: 'Завтра, 5 грудня — по годинах' }));
+      const times = hourTimes(panel);
+      expect(times).toHaveLength(24);
+      expect(times[0]).toBe('00:00');
+      expect(times[23]).toBe('23:00');
+      expect(fetch).toHaveBeenCalledTimes(1);
+
+      fireEvent.click(tomorrow);
+      expect(tomorrow).toHaveAttribute('aria-expanded', 'false');
+      expect(panel).not.toBeInTheDocument();
+    });
+
+    it('one day at a time: opening another closes the first', async () => {
+      mockFetchJson(kyiv);
+      renderWithClient(<WeatherPanel coordinates={KYIV} />);
+      const tomorrow = await dayButton(/^Завтра/);
+      const sunday = await dayButton(/^Неділя/);
+
+      fireEvent.click(tomorrow);
+      fireEvent.click(sunday);
+
+      expect(tomorrow).toHaveAttribute('aria-expanded', 'false');
+      expect(sunday).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('today\'s hours mark the city\'s current hour as "Зараз"', async () => {
+      mockFetchJson(kyiv);
+      renderWithClient(<WeatherPanel coordinates={KYIV} />);
+      const today = await dayButton(/^Сьогодні/);
+      fireEvent.click(today);
+
+      const panel = document.getElementById(today.getAttribute('aria-controls') ?? '');
+      if (!panel) throw new Error('no hours under the day');
+      // 17:00 in Kyiv: the whole day is there, and its current hour is "Зараз".
+      const times = hourTimes(panel);
+      expect(times).toHaveLength(24);
+      expect(times[16]).toBe('16:00');
+      expect(times[17]).toBe('Зараз');
+    });
+
+    it('on a desktop, the hourly section on the left shows the chosen day', async () => {
+      stubWideScreen(true);
+      mockFetchJson(kyiv);
+      renderWithClient(<WeatherPanel coordinates={KYIV} />);
+      const sunday = await dayButton(/^Неділя/);
+      expect(sunday).toHaveAttribute('aria-pressed', 'false');
+      expect(sunday).not.toHaveAttribute('aria-expanded');
+
+      fireEvent.click(sunday);
+
+      expect(sunday).toHaveAttribute('aria-pressed', 'true');
+      const hourly = document.getElementById(sunday.getAttribute('aria-controls') ?? '');
+      if (!hourly) throw new Error('no hourly section');
+      expect(within(hourly).getByRole('heading', { level: 3 })).toHaveTextContent(
+        'Неділя, 6 грудня — по годинах',
+      );
+      expect(hourTimes(hourly)[0]).toBe('00:00');
+      // Not opened in the list as well.
+      expect(within(sunday.closest('li') as HTMLElement).queryByRole('region')).toBeNull();
+
+      // Back to the next hours; focus does not get lost with the button.
+      fireEvent.click(within(hourly).getByRole('button', { name: t.forecast.showUpcoming }));
+      const heading = within(hourly).getByRole('heading', { level: 3 });
+      expect(heading).toHaveTextContent('Найближчі 24 години');
+      expect(heading).toHaveFocus();
+      expect(sunday).toHaveAttribute('aria-pressed', 'false');
+    });
   });
 
   describe('when a background refresh fails', () => {

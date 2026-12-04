@@ -1,67 +1,78 @@
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import type { HourlyForecast as HourlyForecastData } from '../../api/types';
-import { formatLocalTime, type LocalDateTime, upcomingHours } from '../../domain/time';
-import { weatherIcon } from '../../domain/weatherCodes';
+import { formatDayMonth, hoursOfDay, type LocalDateTime, upcomingHours } from '../../domain/time';
 import { t } from '../../i18n';
-import { formatCount } from '../../i18n/format';
-import { describeWeather } from '../../i18n/weather';
-import { WeatherIcon } from '../../ui/WeatherIcon';
+import { formatCount, formatMessage } from '../../i18n/format';
 import { formatDayLabel } from '../forecast/dayLabel';
-import { formatPercent, formatTemperature } from './format';
+import { HourStrip } from './HourStrip';
 import styles from './HourlyForecast.module.css';
 
 interface HourlyForecastProps {
+  id?: string;
   hours: readonly HourlyForecastData[];
   cityNow: LocalDateTime;
   count: number;
+  /** A day chosen in the forecast ("YYYY-MM-DD"): its hours instead of the next ones. */
+  selectedDate?: string | undefined;
+  onShowUpcoming?: () => void;
 }
 
-const MIDNIGHT = 'T00:00';
-
 /**
- * The next hours in the city, as a strip that scrolls sideways: when the snow starts, how
- * cold the night gets. Nothing is shown when the data has no hours ahead (e.g. old data).
+ * The next hours in the city (when the snow starts, how cold the night gets), or the hours of
+ * the day chosen in the forecast. Nothing is shown when there are no hours ahead (old data).
  */
-export function HourlyForecast({ hours, cityNow, count }: HourlyForecastProps) {
+export function HourlyForecast({
+  id,
+  hours,
+  cityNow,
+  count,
+  selectedDate,
+  onShowUpcoming,
+}: HourlyForecastProps) {
   const headingId = useId();
-  const next = upcomingHours(hours, cityNow, count);
-  if (next.length === 0) return null;
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const shown =
+    selectedDate === undefined
+      ? upcomingHours(hours, cityNow, count)
+      : hoursOfDay(hours, selectedDate);
+  if (selectedDate === undefined && shown.length === 0) return null;
 
   return (
-    <section aria-labelledby={headingId}>
-      <h3 id={headingId} className={styles.heading}>
-        {formatCount(next.length, t.forecast.hourlyTitle)}
-      </h3>
-      {/* Focusable, so the strip can be scrolled with the keyboard: its items are not. */}
-      <div className={styles.scroller} role="region" aria-labelledby={headingId} tabIndex={0}>
-        <ol className={styles.hours}>
-          {next.map((hour, index) => {
-            const date = hour.time.slice(0, hour.time.indexOf('T'));
-            return (
-              <li key={hour.time} className={styles.hour}>
-                {/* The first hour of a new day says which day it is. */}
-                <span className={styles.day}>
-                  {hour.time.endsWith(MIDNIGHT) ? formatDayLabel(date, cityNow.date) : ''}
-                </span>
-                <span className={styles.time}>
-                  {index === 0 ? t.forecast.nowShort : formatLocalTime(hour.time)}
-                </span>
-                <WeatherIcon icon={weatherIcon(hour.weatherCode, hour.isDay ?? true)} size="md" />
-                <span className="visually-hidden">, {describeWeather(hour.weatherCode)}, </span>
-                <span className={styles.temperature}>{formatTemperature(hour.temperature)}</span>
-                <span className={styles.chance}>
-                  {hour.precipitationProbability !== null && (
-                    <>
-                      <span className="visually-hidden">, {t.forecast.precipitationChance} </span>
-                      {formatPercent(hour.precipitationProbability)}
-                    </>
-                  )}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
+    <section id={id} aria-labelledby={headingId}>
+      <div className={styles.header}>
+        {/* Focus lands here after "Найближчі години": the button itself goes away. */}
+        <h3 id={headingId} ref={headingRef} tabIndex={-1} className={styles.heading}>
+          {selectedDate === undefined
+            ? formatCount(shown.length, t.forecast.hourlyTitle)
+            : formatMessage(t.forecast.dayHours, {
+                day: formatDayLabel(selectedDate, cityNow.date),
+                date: formatDayMonth(selectedDate, t.locale),
+              })}
+        </h3>
+        {selectedDate !== undefined && onShowUpcoming && (
+          <button
+            type="button"
+            className={styles.back}
+            onClick={() => {
+              onShowUpcoming();
+              headingRef.current?.focus();
+            }}
+          >
+            {t.forecast.showUpcoming}
+          </button>
+        )}
       </div>
+      {shown.length === 0 ? (
+        <p className={styles.empty}>{t.forecast.noHours}</p>
+      ) : (
+        <HourStrip
+          key={selectedDate ?? 'upcoming'}
+          hours={shown}
+          cityNow={cityNow}
+          labelledBy={headingId}
+          dayLabels={selectedDate === undefined}
+        />
+      )}
     </section>
   );
 }

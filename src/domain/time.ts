@@ -113,18 +113,31 @@ export function isLocalDateTime(value: string): boolean {
 
 const HOUR_DIGITS = 2;
 
+/** The start of the city's current hour as Open-Meteo writes it: at 21:18 that is "…T21:00". */
+export function currentHourStart(cityNow: LocalDateTime): string {
+  return `${cityNow.date}T${cityNow.time.slice(0, HOUR_DIGITS)}:00`;
+}
+
 /**
- * The next `count` hours from the city's current hour: at 21:18 in the city that starts with
- * "…T21:00". Compared as strings, both in city time: never as Date, which would read them in
- * the device's zone.
+ * The next `count` hours from the city's current hour. Compared as strings, both in city
+ * time: never as Date, which would read them in the device's zone.
  */
 export function upcomingHours<T extends { time: string }>(
   hours: readonly T[],
   cityNow: LocalDateTime,
   count: number,
 ): T[] {
-  const currentHour = `${cityNow.date}T${cityNow.time.slice(0, HOUR_DIGITS)}:00`;
+  const currentHour = currentHourStart(cityNow);
   return hours.filter((hour) => hour.time >= currentHour).slice(0, count);
+}
+
+/**
+ * The hours of one city day ("YYYY-MM-DD"), by the date written in each time string. Not via
+ * Date: "2026-12-04T23:00" read in the device's zone can land on another day.
+ */
+export function hoursOfDay<T extends { time: string }>(hours: readonly T[], date: string): T[] {
+  const prefix = `${date}T`;
+  return hours.filter((hour) => hour.time.startsWith(prefix));
 }
 
 /** "2026-12-04T07:40" → "07:40". The wall clock of the city, whatever the device's zone. */

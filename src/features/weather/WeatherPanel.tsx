@@ -1,5 +1,7 @@
+import { useId, useState } from 'react';
 import type { Coordinates } from '../../api/types';
 import { useNow } from '../../app/useNow';
+import { useWideScreen } from '../../app/useWideScreen';
 import { formatMoment, nowInTimeZone } from '../../domain/time';
 import { t } from '../../i18n';
 import { formatMessage } from '../../i18n/format';
@@ -25,6 +27,10 @@ export function WeatherPanel({ coordinates }: { coordinates: Coordinates }) {
   const { settings } = useSettings();
   const query = useForecast(coordinates, settings);
   const now = useNow();
+  const isWide = useWideScreen();
+  const hourlyId = useId();
+  // The forecast day whose hours are open. Not in the URL: it is a glance, not a place.
+  const [chosenDate, setChosenDate] = useState<string>();
   const retry = () => void query.refetch();
 
   if (query.data === undefined) {
@@ -44,6 +50,11 @@ export function WeatherPanel({ coordinates }: { coordinates: Coordinates }) {
   const forecast = query.data;
   // The city's clock, not the device's: Tokyo shows another hour than Kyiv.
   const cityNow = nowInTimeZone(forecast.timezone, now);
+  // A day that is no longer in the forecast (fewer days chosen, the day has passed) is not open.
+  const selectedDate = forecast.daily.some((day) => day.date === chosenDate)
+    ? chosenDate
+    : undefined;
+  const toggleDay = (date: string) => setChosenDate(date === selectedDate ? undefined : date);
   return (
     <div className={styles.panel}>
       <p className={styles.localTime}>
@@ -71,13 +82,24 @@ export function WeatherPanel({ coordinates }: { coordinates: Coordinates }) {
         />
       </div>
       <div className={styles.hourly}>
-        <HourlyForecast hours={forecast.hourly} cityNow={cityNow} count={settings.hours} />
+        <HourlyForecast
+          id={hourlyId}
+          hours={forecast.hourly}
+          cityNow={cityNow}
+          count={settings.hours}
+          selectedDate={isWide ? selectedDate : undefined}
+          onShowUpcoming={() => setChosenDate(undefined)}
+        />
       </div>
       <div className={styles.forecast}>
         <DailyForecastList
           days={forecast.daily}
-          cityToday={cityNow.date}
+          hours={forecast.hourly}
+          cityNow={cityNow}
           temperatureUnit={settings.temperatureUnit}
+          selectedDate={selectedDate}
+          onSelect={toggleDay}
+          hoursElsewhere={isWide ? hourlyId : undefined}
         />
       </div>
     </div>

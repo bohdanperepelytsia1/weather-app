@@ -6,6 +6,8 @@
  * Use only these values in media queries, mobile-first (min-width):
  *   tablet:  600px
  *   desktop: 960px
+ * The desktop one is also needed in JS (which day's hours the left column shows):
+ * WIDE_SCREEN_QUERY in src/app/useWideScreen.ts. Change both together.
  * Container queries (a component sized by its own width, not the window):
  *   current weather card: 34rem (details in one row)
  */
@@ -22,6 +24,7 @@
   --color-surface-hover: #eef2f8;
   --color-accent: #1b66d8; /* 4.5:1 on bg, surface and surface-hover */
   --color-accent-contrast: #ffffff;
+  --color-selected: #e6effc; /* the chosen forecast day; text and muted text keep 4.5:1 on it */
   --color-danger: #c62828;
   --color-focus: #1b66d8;
   --color-sun: #b86e00; /* sunny weather icons: 4:1 against surface */
@@ -31,7 +34,7 @@
   --color-temp-frost: #6741d9;
   --color-temp-cold: #1c7ed6;
   --color-temp-cool: #0c8599;
-  --color-temp-mild: #e67700;
+  --color-temp-mild: #c96800;
   --color-temp-warm: #e8590c;
   --color-temp-hot: #e03131;
 
@@ -77,6 +80,8 @@
 
   /* Layout */
   --tap-target-min: 44px;
+  /* The chosen forecast day: a bar on its edge, so not by color alone */
+  --selected-bar-width: 4px;
   --content-max-width: 720px;
   --content-max-width-wide: 1080px; /* desktop: current weather and forecast side by side */
   --current-column: 24rem;
@@ -105,6 +110,7 @@
     --color-border-strong: #6e7a8f;
     --color-surface-hover: #232a36;
     --color-accent: #58a6ff;
+    --color-selected: #1c2b42;
     --color-accent-contrast: #0f131a;
     --color-danger: #ff6b6b;
     --color-focus: #58a6ff;

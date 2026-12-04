@@ -94,6 +94,11 @@ export const uk = {
       other: 'Найближчі {count} години',
     },
     nowShort: 'Зараз',
+    // A forecast day was chosen: its hours, e.g. "Завтра, 5 грудня — по годинах".
+    dayHours: '{day}, {date} — по годинах',
+    // Back from a chosen day to the next hours (wide screens, left column).
+    showUpcoming: 'Найближчі години',
+    noHours: 'Погодинних даних для цього дня немає.',
     maxTemperature: 'Максимум',
     minTemperature: 'Мінімум',
     minCaption: 'мін',

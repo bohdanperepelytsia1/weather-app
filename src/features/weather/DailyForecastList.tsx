@@ -1,33 +1,54 @@
 import { useId, type CSSProperties } from 'react';
-import { Umbrella } from 'lucide-react';
-import type { DailyForecast } from '../../api/types';
-import { formatDayMonth } from '../../domain/time';
+import { ChevronDown, Umbrella } from 'lucide-react';
+import type { DailyForecast, HourlyForecast } from '../../api/types';
+import { formatDayMonth, hoursOfDay, type LocalDateTime } from '../../domain/time';
 import { temperatureRanges, type RangeBar } from '../../domain/temperatureRange';
 import { temperatureTone, type TemperatureUnit } from '../../domain/temperatureTone';
 import { weatherIcon } from '../../domain/weatherCodes';
 import { t } from '../../i18n';
-import { formatCount } from '../../i18n/format';
+import { formatCount, formatMessage } from '../../i18n/format';
 import { describeWeather } from '../../i18n/weather';
 import { WeatherIcon } from '../../ui/WeatherIcon';
 import { formatDayLabel } from '../forecast/dayLabel';
 import { formatPercent, formatTemperature } from './format';
+import { HourStrip } from './HourStrip';
 import styles from './DailyForecastList.module.css';
 
 interface DailyForecastListProps {
   days: readonly DailyForecast[];
-  /** "YYYY-MM-DD" in the city, for "Сьогодні" / "Завтра". */
-  cityToday: string;
+  hours: readonly HourlyForecast[];
+  /** The city's clock: "Сьогодні" / "Завтра", and "Зараз" in today's hours. */
+  cityNow: LocalDateTime;
   temperatureUnit: TemperatureUnit;
+  /** The chosen day, "YYYY-MM-DD"; a second press on it clears the choice. */
+  selectedDate: string | undefined;
+  onSelect: (date: string) => void;
+  /**
+   * Where the chosen day's hours go. Wide screens: the hourly section in the left column (its
+   * id). Otherwise the day opens right in the list.
+   */
+  hoursElsewhere: string | undefined;
 }
 
 /**
  * One compact row per day: day, icon, min — range bar — max, and one short line below.
  * Sunrise and sunset are not repeated per day (they change by a minute); today's are shown in
- * the current weather card.
+ * the current weather card. A row is a button: it shows that day's hours (already in the
+ * response, no new request).
  */
-export function DailyForecastList({ days, cityToday, temperatureUnit }: DailyForecastListProps) {
+export function DailyForecastList({
+  days,
+  hours,
+  cityNow,
+  temperatureUnit,
+  selectedDate,
+  onSelect,
+  hoursElsewhere,
+}: DailyForecastListProps) {
   const headingId = useId();
+  const baseId = useId();
   const ranges = temperatureRanges(days);
+  const cityToday = cityNow.date;
   return (
     <section aria-labelledby={headingId}>
       <h3 id={headingId} className={styles.heading}>
@@ -42,46 +63,108 @@ export function DailyForecastList({ days, cityToday, temperatureUnit }: DailyFor
           </span>
         </div>
         <ol className={styles.days}>
-          {days.map((day, index) => (
-            <li key={day.date} className={styles.day}>
-              <p className={styles.dayLabel}>{formatDayLabel(day.date, cityToday)}</p>
-              <WeatherIcon icon={weatherIcon(day.weatherCode)} size="md" />
-              <p className={styles.temperatures}>
-                <span className={styles.min}>
-                  <span className="visually-hidden">{t.forecast.minTemperature} </span>
-                  {formatTemperature(day.temperatureMin)}
-                </span>
-                <Range
-                  bar={ranges[index]}
-                  min={day.temperatureMin}
-                  max={day.temperatureMax}
-                  unit={temperatureUnit}
-                />
-                <span className={styles.max}>
-                  <span className="visually-hidden">, {t.forecast.maxTemperature} </span>
-                  {formatTemperature(day.temperatureMax)}
-                </span>
-              </p>
-              <p className={styles.meta}>
-                <span>{formatDayMonth(day.date, t.locale)}</span>
-                <span aria-hidden> · </span>
-                <span className={styles.description}>{describeWeather(day.weatherCode)}</span>
-                {day.precipitationProbabilityMax !== null && (
-                  <>
-                    <span aria-hidden> · </span>
-                    <span className={styles.chance}>
-                      <Umbrella className={styles.metaIcon} aria-hidden focusable={false} />
-                      <span className="visually-hidden">{t.forecast.precipitationChance} </span>
-                      {formatPercent(day.precipitationProbabilityMax)}
+          {days.map((day, index) => {
+            const selected = day.date === selectedDate;
+            const inline = hoursElsewhere === undefined;
+            const panelId = `${baseId}-${day.date}`;
+            const dayLabel = formatDayLabel(day.date, cityToday);
+            return (
+              <li
+                key={day.date}
+                className={selected ? `${styles.day} ${styles.selected}` : styles.day}
+              >
+                <button
+                  type="button"
+                  className={styles.row}
+                  // Phone: the day opens in place (a disclosure). Desktop: it picks which day
+                  // the hourly section shows (a toggle).
+                  aria-expanded={inline ? selected : undefined}
+                  aria-pressed={inline ? undefined : selected}
+                  aria-controls={inline ? (selected ? panelId : undefined) : hoursElsewhere}
+                  onClick={() => onSelect(day.date)}
+                >
+                  <span className={styles.dayLabel}>{dayLabel}</span>
+                  <WeatherIcon icon={weatherIcon(day.weatherCode)} size="md" />
+                  <span className={styles.temperatures}>
+                    <span className={styles.min}>
+                      <span className="visually-hidden">{t.forecast.minTemperature} </span>
+                      {formatTemperature(day.temperatureMin)}
                     </span>
-                  </>
+                    <Range
+                      bar={ranges[index]}
+                      min={day.temperatureMin}
+                      max={day.temperatureMax}
+                      unit={temperatureUnit}
+                    />
+                    <span className={styles.max}>
+                      <span className="visually-hidden">, {t.forecast.maxTemperature} </span>
+                      {formatTemperature(day.temperatureMax)}
+                    </span>
+                  </span>
+                  <span className={styles.metaRow}>
+                    <span className={styles.meta}>
+                      <span>{formatDayMonth(day.date, t.locale)}</span>
+                      <span aria-hidden> · </span>
+                      <span className={styles.description}>{describeWeather(day.weatherCode)}</span>
+                      {day.precipitationProbabilityMax !== null && (
+                        <>
+                          <span aria-hidden> · </span>
+                          <span className={styles.chance}>
+                            <Umbrella className={styles.metaIcon} aria-hidden focusable={false} />
+                            <span className="visually-hidden">
+                              {t.forecast.precipitationChance}{' '}
+                            </span>
+                            {formatPercent(day.precipitationProbabilityMax)}
+                          </span>
+                        </>
+                      )}
+                    </span>
+                    {inline && (
+                      <ChevronDown className={styles.chevron} aria-hidden focusable={false} />
+                    )}
+                  </span>
+                </button>
+                {inline && selected && (
+                  <DayHours
+                    id={panelId}
+                    title={formatMessage(t.forecast.dayHours, {
+                      day: dayLabel,
+                      date: formatDayMonth(day.date, t.locale),
+                    })}
+                    hours={hoursOfDay(hours, day.date)}
+                    cityNow={cityNow}
+                  />
                 )}
-              </p>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ol>
       </div>
     </section>
+  );
+}
+
+interface DayHoursProps {
+  id: string;
+  title: string;
+  hours: readonly HourlyForecast[];
+  cityNow: LocalDateTime;
+}
+
+/** A day opened in the list (phones): its hours right under its row. */
+function DayHours({ id, title, hours, cityNow }: DayHoursProps) {
+  const headingId = useId();
+  return (
+    <div id={id} className={styles.dayHours}>
+      <h4 id={headingId} className="visually-hidden">
+        {title}
+      </h4>
+      {hours.length === 0 ? (
+        <p className={styles.noHours}>{t.forecast.noHours}</p>
+      ) : (
+        <HourStrip hours={hours} cityNow={cityNow} labelledBy={headingId} />
+      )}
+    </div>
   );
 }
 

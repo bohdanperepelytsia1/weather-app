@@ -11,6 +11,8 @@ import {
   pickTimeZone,
   relativeDay,
   upcomingHours,
+  currentHourStart,
+  hoursOfDay,
   weekdayOf,
 } from './time';
 
@@ -226,8 +228,30 @@ describe('upcomingHours', () => {
     ]);
   });
 
+  it('marks the current hour by its start in city time', () => {
+    const cityNow = nowInTimeZone('Asia/Kathmandu', Date.UTC(2026, 11, 4, 15, 0));
+    expect(currentHourStart(cityNow)).toBe('2026-12-04T20:00');
+  });
+
   it('returns fewer hours when the data runs out, and none for stale data', () => {
     expect(upcomingHours(hours, { date: '2026-12-05', time: '22:10' }, 24)).toHaveLength(2);
     expect(upcomingHours(hours, { date: '2026-12-07', time: '00:00' }, 24)).toEqual([]);
+  });
+});
+
+describe('hoursOfDay', () => {
+  const day = (date: string) =>
+    Array.from({ length: 24 }, (_, h) => ({ time: `${date}T${String(h).padStart(2, '0')}:00` }));
+  const hours = [...day('2026-12-04'), ...day('2026-12-05'), ...day('2026-12-06')];
+
+  it('takes the 24 hours of the city day, from 00:00 to 23:00, by the written date', () => {
+    const friday = hoursOfDay(hours, '2026-12-05');
+    expect(friday).toHaveLength(24);
+    expect(friday[0]?.time).toBe('2026-12-05T00:00');
+    expect(friday.at(-1)?.time).toBe('2026-12-05T23:00');
+  });
+
+  it('a day without hourly data gives no hours', () => {
+    expect(hoursOfDay(hours, '2026-12-09')).toEqual([]);
   });
 });

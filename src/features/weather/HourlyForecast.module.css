@@ -1,60 +1,45 @@
-.heading {
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-3);
   margin: var(--space-6) 0 var(--space-2);
+}
+
+.heading {
+  margin: 0;
   font-size: var(--font-size-md);
 }
 
-.scroller {
-  /* Contains the absolutely positioned .visually-hidden texts: without it they escape the
-     overflow and widen the whole page by the length of the strip. */
-  position: relative;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
-  scroll-snap-type: x proximity;
-  scrollbar-width: thin;
+/* Focused only from code (tabIndex=-1), not a control: no ring. */
+.heading:focus {
+  outline: none;
+  box-shadow: none;
 }
 
-.hours {
-  display: flex;
-  margin: 0;
-  padding: var(--space-2) var(--space-1);
-  list-style: none;
-}
-
-.hour {
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: var(--hour-column);
-  padding: var(--space-1) var(--space-1) var(--space-2);
-  scroll-snap-align: start;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Reserved on every hour, so the times stay in one line when a day label appears. */
-.day {
-  min-height: calc(var(--font-size-sm) * var(--line-height));
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-bold);
-  white-space: nowrap;
-}
-
-.time {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.temperature {
-  font-weight: var(--font-weight-bold);
-}
-
-.chance {
-  min-height: calc(var(--font-size-sm) * var(--line-height));
+/* A quiet text button: the strip is the content, this only leads back to the next hours. */
+.back {
+  min-height: var(--tap-target-min);
+  /* The text lines up with the heading; the tap target spills into the spacing around. */
+  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--color-accent);
   font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.back:hover {
+  background: var(--color-surface-hover);
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import type { City } from '../api/types';
-import type { Place } from '../domain/place';
+import { placeKey, type Place } from '../domain/place';
 import { FavoriteToggle } from '../features/favorites/FavoriteToggle';
 import { FavoritesProvider } from '../features/favorites/FavoritesContext';
 import { FavoritesList } from '../features/favorites/FavoritesList';
@@ -61,7 +61,8 @@ export function App() {
                 </div>
                 {place.region !== '' && <p className={styles.cityDetails}>{place.region}</p>}
                 <div className={styles.weather}>
-                  <WeatherPanel coordinates={place} />
+                  {/* Another place starts fresh: no forecast day stays open from the last one. */}
+                  <WeatherPanel key={placeKey(place)} coordinates={place} />
                 </div>
               </section>
             )}
