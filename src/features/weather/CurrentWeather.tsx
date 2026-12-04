@@ -4,7 +4,7 @@ import type {
   Daylight,
   ForecastOptions,
 } from '../../api/types';
-import { formatLocalTime } from '../../domain/time';
+import { formatDayMonth, formatLocalTime, parseLocalDateTime } from '../../domain/time';
 import { weatherIcon } from '../../domain/weatherCodes';
 import { t } from '../../i18n';
 import { formatMessage } from '../../i18n/format';
@@ -16,13 +16,15 @@ import styles from './CurrentWeather.module.css';
 
 interface CurrentWeatherProps {
   current: CurrentWeatherData;
+  /** The city's date today: saved data from another day says its date too. */
+  cityToday: string;
   /** Today's sun in the city; the forecast rows no longer repeat it every day. */
   daylight: Daylight;
   /** The units the data came in: the ones it was requested with. */
   units: Pick<ForecastOptions, 'windSpeedUnit' | 'precipitationUnit'>;
 }
 
-export function CurrentWeather({ current, daylight, units }: CurrentWeatherProps) {
+export function CurrentWeather({ current, cityToday, daylight, units }: CurrentWeatherProps) {
   const headingId = useId();
   return (
     <section aria-labelledby={headingId}>
@@ -79,12 +81,20 @@ export function CurrentWeather({ current, daylight, units }: CurrentWeatherProps
             </div>
           )}
         </dl>
-        <p className={styles.asOf}>
-          {formatMessage(t.forecast.asOf, { time: formatLocalTime(current.time) })}
-        </p>
+        <p className={styles.asOf}>{formatAsOf(current.time, cityToday)}</p>
       </div>
     </section>
   );
+}
+
+function formatAsOf(time: string, cityToday: string): string {
+  const { date } = parseLocalDateTime(time);
+  return date === cityToday
+    ? formatMessage(t.forecast.asOf, { time: formatLocalTime(time) })
+    : formatMessage(t.forecast.asOfDay, {
+        date: formatDayMonth(date, t.locale),
+        time: formatLocalTime(time),
+      });
 }
 
 function formatDaylight(daylight: Exclude<Daylight, { kind: 'unknown' }>): string {

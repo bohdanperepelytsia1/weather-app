@@ -100,9 +100,11 @@ describe('WeatherPanel', () => {
     mockFetchJson({ ...kyiv, timezone: 'Pacific/Auckland' });
     renderWithClient(<WeatherPanel coordinates={KYIV} />);
 
-    const rows = await dayRows();
-    expect(rows[0]).toHaveTextContent(/^Пʼятниця.*4 грудня/);
-    expect(rows[1]).toHaveTextContent(/^Сьогодні.*5 грудня/);
+    const rows = await dayRows(6);
+    // 4 December has passed in the city: not shown as a plain "Пʼятниця" ahead.
+    expect(rows[0]).toHaveTextContent(/^Сьогодні.*5 грудня/);
+    expect(rows[1]).toHaveTextContent(/^Завтра.*6 грудня/);
+    expect(rows).toHaveLength(6);
   });
 
   it('shows "Полярна ніч" instead of fake sunrise times (real Longyearbyen response)', async () => {

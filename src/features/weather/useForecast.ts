@@ -2,10 +2,15 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { getForecast } from '../../api/forecast';
 import type { Coordinates, Forecast, ForecastOptions } from '../../api/types';
 
-/** A forecast with the options it was requested in: its numbers are in these units. */
+/**
+ * A forecast with the options it was requested in (its numbers are in these units) and when it
+ * came (epoch ms). Both travel with the answer: while the next one loads, the previous answer
+ * stays on screen, and the query's own dataUpdatedAt is then 0.
+ */
 export interface ForecastAnswer {
   forecast: Forecast;
   options: ForecastOptions;
+  receivedAt: number;
 }
 
 /**
@@ -19,20 +24,26 @@ export interface ForecastAnswer {
 export function useForecast({ latitude, longitude }: Coordinates, options: ForecastOptions) {
   const { days, temperatureUnit, windSpeedUnit, precipitationUnit } = options;
   return useQuery({
-    queryKey: [
-      'forecast',
-      latitude,
-      longitude,
-      days,
-      temperatureUnit,
-      windSpeedUnit,
-      precipitationUnit,
-    ],
+    queryKey: forecastQueryKey({ latitude, longitude }, options),
     queryFn: async ({ signal }): Promise<ForecastAnswer> => {
       const requested = { days, temperatureUnit, windSpeedUnit, precipitationUnit };
       const forecast = await getForecast({ latitude, longitude }, requested, signal);
-      return { forecast, options: requested };
+      return { forecast, options: requested, receivedAt: Date.now() };
     },
     placeholderData: keepPreviousData,
   });
+}
+
+/** One place in one set of options = one cache entry, also in the saved cache. */
+export function forecastQueryKey({ latitude, longitude }: Coordinates, options: ForecastOptions) {
+  const { days, temperatureUnit, windSpeedUnit, precipitationUnit } = options;
+  return [
+    'forecast',
+    latitude,
+    longitude,
+    days,
+    temperatureUnit,
+    windSpeedUnit,
+    precipitationUnit,
+  ] as const;
 }

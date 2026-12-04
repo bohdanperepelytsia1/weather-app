@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import type { City } from '../api/types';
 import { placeKey, type Place } from '../domain/place';
 import { FavoriteToggle } from '../features/favorites/FavoriteToggle';
@@ -14,6 +14,7 @@ import { t } from '../i18n';
 import { formatMessage } from '../i18n/format';
 import { Layout } from '../ui/Layout';
 import { OfflineBanner } from '../ui/OfflineBanner';
+import { createPersistence } from './persister';
 import { placeFromCity } from './placeUrl';
 import { createQueryClient } from './queryClient';
 import { useLastPlace } from './useLastPlace';
@@ -22,6 +23,12 @@ import styles from './App.module.css';
 
 export function App() {
   const [queryClient] = useState(createQueryClient);
+  const [persistence] = useState(() => createPersistence());
+  // A closed app writes no more saved data (see createQueryCacheStorage).
+  useEffect(() => {
+    persistence.storage.resume();
+    return () => persistence.storage.pause();
+  }, [persistence]);
   const [place, choosePlace] = usePlace();
   useLastPlace(place, choosePlace);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -44,7 +51,7 @@ export function App() {
   }, [place]);
 
   return (
-    <QueryClientProvider client={queryClient}>
+    <PersistQueryClientProvider client={queryClient} persistOptions={persistence.options}>
       <SettingsProvider>
         <FavoritesProvider>
           <Layout search={<CitySearch onSelect={handleSelect} />} headerActions={<SettingsMenu />}>
@@ -79,6 +86,6 @@ export function App() {
           </Layout>
         </FavoritesProvider>
       </SettingsProvider>
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   );
 }

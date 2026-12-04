@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
+import { config } from '../../config';
 import type { Coordinates } from '../../api/types';
 import { useNow } from '../../app/useNow';
 import { useWideScreen } from '../../app/useWideScreen';
@@ -7,6 +8,7 @@ import { formatMoment, nowInTimeZone } from '../../domain/time';
 import { weatherIcon } from '../../domain/weatherCodes';
 import { t } from '../../i18n';
 import { formatMessage } from '../../i18n/format';
+import { DataFreshness } from '../../ui/DataFreshness';
 import { ErrorState } from '../../ui/ErrorState';
 import { RefreshNotice } from '../../ui/RefreshNotice';
 import { Skeleton } from '../../ui/Skeleton';
@@ -40,37 +42,59 @@ export function WeatherPanel({ coordinates, header }: WeatherPanelProps) {
   // The forecast day whose hours are open. Not in the URL: it is a glance, not a place.
   const [chosenDate, setChosenDate] = useState<string>();
   const retry = () => void query.refetch();
+  // No weather to show: no sky, the plain card with the city, and the reason beside it.
+  const pending = (content: ReactNode) => (
+    <div className={styles.panel}>
+      <div className={styles.hero}>{header}</div>
+      <div className={styles.pending}>{content}</div>
+    </div>
+  );
+  const loading = <Skeleton label={t.forecast.loading} rows={settings.days} />;
 
   if (query.data === undefined) {
-    return (
-      <div className={styles.panel}>
-        {/* No weather yet, so no sky: the plain card. */}
-        <div className={styles.hero}>{header}</div>
-        <div className={styles.pending}>
-          {query.isError ? (
-            <ErrorState
-              title={t.forecast.errorTitle}
-              error={query.error}
-              onRetry={retry}
-              isRetrying={query.isFetching}
-            />
-          ) : (
-            <Skeleton label={t.forecast.loading} rows={settings.days} />
-          )}
-        </div>
-      </div>
+    return pending(
+      query.isError ? (
+        <ErrorState
+          title={t.forecast.errorTitle}
+          error={query.error}
+          onRetry={retry}
+          isRetrying={query.isFetching}
+        />
+      ) : (
+        loading
+      ),
     );
   }
 
-  const { forecast, options } = query.data;
-  // Numbers of the previous units or days while the new answer loads: dimmed, still readable.
-  const isUpdating = query.isPlaceholderData;
+  const { forecast, options, receivedAt } = query.data;
   // The city's clock, not the device's: Tokyo shows another hour than Kyiv.
   const cityNow = nowInTimeZone(forecast.timezone, now);
+  // A forecast saved on an earlier day starts with days that have passed in the city. Shown,
+  // yesterday would read as a plain weekday, as if it were still ahead.
+  const days = forecast.daily.filter((day) => day.date >= cityNow.date);
+  if (days.length === 0) {
+    return pending(
+      query.isFetching ? (
+        loading
+      ) : (
+        <ErrorState
+          title={t.forecast.outdatedTitle}
+          message={t.forecast.outdated}
+          error={query.error}
+          onRetry={retry}
+          isRetrying={query.isFetching}
+        />
+      ),
+    );
+  }
+
+  // Numbers of the previous units or days while the new answer loads: dimmed, still readable.
+  const isUpdating = query.isPlaceholderData;
+  const receivedMoment = formatMoment(receivedAt, forecast.timezone, t.locale);
+  // Not a fresh answer (saved on an earlier visit, or the network is gone): say how old.
+  const isOld = now - receivedAt > config.query.staleTimeMs;
   // A day that is no longer in the forecast (fewer days chosen, the day has passed) is not open.
-  const selectedDate = forecast.daily.some((day) => day.date === chosenDate)
-    ? chosenDate
-    : undefined;
+  const selectedDate = days.some((day) => day.date === chosenDate) ? chosenDate : undefined;
   const toggleDay = (date: string) => setChosenDate(date === selectedDate ? undefined : date);
   const sky = skyOf(weatherIcon(forecast.current.weatherCode, forecast.current.isDay));
   return (
@@ -80,14 +104,18 @@ export function WeatherPanel({ coordinates, header }: WeatherPanelProps) {
     >
       {/* Always present, so the notice is announced when it appears. */}
       <div className={styles.notice} role="status">
-        {query.isError && (
+        {query.isError ? (
           <RefreshNotice
-            message={formatMessage(t.forecast.refreshFailed, {
-              moment: formatMoment(query.dataUpdatedAt, forecast.timezone, t.locale),
-            })}
+            message={formatMessage(t.forecast.refreshFailed, { moment: receivedMoment })}
             onRetry={retry}
             isRetrying={query.isFetching}
           />
+        ) : (
+          isOld && (
+            <DataFreshness
+              message={formatMessage(t.forecast.savedAt, { moment: receivedMoment })}
+            />
+          )
         )}
       </div>
       {/* The sky of the weather now, behind the city and its current weather (decorative: the
@@ -99,10 +127,9 @@ export function WeatherPanel({ coordinates, header }: WeatherPanelProps) {
         </p>
         <CurrentWeather
           current={forecast.current}
+          cityToday={cityNow.date}
           units={options}
-          daylight={
-            forecast.daily.find((day) => day.date === cityNow.date)?.daylight ?? UNKNOWN_DAYLIGHT
-          }
+          daylight={days.find((day) => day.date === cityNow.date)?.daylight ?? UNKNOWN_DAYLIGHT}
         />
       </div>
       <div className={styles.hourly}>
@@ -117,7 +144,7 @@ export function WeatherPanel({ coordinates, header }: WeatherPanelProps) {
       </div>
       <div className={styles.forecast}>
         <DailyForecastList
-          days={forecast.daily}
+          days={days}
           hours={forecast.hourly}
           cityNow={cityNow}
           temperatureUnit={options.temperatureUnit}

@@ -41,6 +41,9 @@ export const config = {
     // The start screen opens the last city (docs/PLAN.md, decisions).
     lastPlaceKey: 'weather.lastPlace.v1',
     settingsKey: 'weather.settings.v1',
+    // Saved forecasts for offline use. They are stored in the shape of src/api/types.ts: bump
+    // the version when that shape changes.
+    queryCacheKey: 'weather.queryCache.v1',
   },
   favorites: {
     // How long "Київ прибрано з обраних. Повернути" stays (paused while hovered or focused).
@@ -50,6 +53,9 @@ export const config = {
     staleTimeMs: 10 * 60_000,
     // Max automatic retries, only for errors a repeat can fix (see isRetryableError).
     retry: 2,
+    // How long a saved forecast is kept for offline use. A week-old forecast has few days left
+    // to show. The query cache keeps data at least this long (gcTime), or it is gone before saved.
+    persistMaxAgeMs: 7 * 24 * 60 * 60_000,
   },
 } as const;
 

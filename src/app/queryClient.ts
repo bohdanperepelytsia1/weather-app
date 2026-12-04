@@ -17,6 +17,9 @@ export function createQueryClient(): QueryClient {
     defaultOptions: {
       queries: {
         staleTime: config.query.staleTimeMs,
+        // Not shorter than the saved cache's maxAge: a forecast dropped from memory would also
+        // be dropped from storage before it could be read offline.
+        gcTime: config.query.persistMaxAgeMs,
         retry: shouldRetryQuery,
         refetchOnWindowFocus: false,
         // The default ('online') pauses requests while the browser says it is offline: the

@@ -73,9 +73,16 @@ export const uk = {
     errorTitle: 'Не вдалося завантажити погоду',
     now: 'Зараз',
     asOf: 'Станом на {time} за місцевим часом',
+    // Saved data from another day: the date too, or "21:15" would look like today.
+    asOfDay: 'Станом на {date}, {time} за місцевим часом',
     localTime: 'Місцевий час {time}',
     // A refresh failed but earlier data is still on screen: say how old it is.
     refreshFailed: 'Не вдалося оновити. Дані станом на {moment} за місцевим часом.',
+    // Data older than a fresh answer (saved on an earlier visit, or offline): say how old.
+    savedAt: 'Дані станом на {moment} за місцевим часом.',
+    // Every saved forecast day has passed in the city: nothing left worth showing.
+    outdatedTitle: 'Збережений прогноз застарів',
+    outdated: 'Усі його дні вже минули. Оновіть прогноз, коли буде інтернет.',
     feelsLike: 'Відчувається як {value}',
     humidity: 'Вологість',
     wind: 'Вітер',
