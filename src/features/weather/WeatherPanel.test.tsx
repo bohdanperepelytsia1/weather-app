@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import kyiv from '../../../tests/fixtures/forecast-kyiv.json';
 import polarNight from '../../../tests/fixtures/forecast-longyearbyen-polar-night.json';
 import { mockFetch, mockFetchJson, requestedUrl } from '../../../tests/helpers/fetchMock';
@@ -134,5 +134,57 @@ describe('WeatherPanel', () => {
     const icons = container.querySelectorAll('svg');
     expect(icons.length).toBeGreaterThan(0);
     icons.forEach((icon) => expect(icon).toHaveAttribute('aria-hidden', 'true'));
+  });
+
+  it('shows the city clock, so it is visible that times are local (Kyiv vs Tokyo)', async () => {
+    // 15:00 UTC: 17:00 in Kyiv, already 00:00 of the next day in Tokyo.
+    mockFetchJson(kyiv);
+    const { unmount } = renderWithClient(<WeatherPanel coordinates={KYIV} />);
+    expect(await screen.findByText('Місцевий час 17:00')).toBeInTheDocument();
+    unmount();
+
+    mockFetchJson({ ...kyiv, timezone: 'Asia/Tokyo' });
+    renderWithClient(<WeatherPanel coordinates={{ latitude: 35.6895, longitude: 139.6917 }} />);
+    expect(await screen.findByText('Місцевий час 00:00')).toBeInTheDocument();
+  });
+
+  describe('when a background refresh fails', () => {
+    async function showThenFailRefresh() {
+      let answer: () => Promise<Response> = () => Promise.resolve(json(kyiv));
+      mockFetch(() => answer());
+      const { client } = renderWithClient(<WeatherPanel coordinates={KYIV} />);
+      await screen.findByRole('heading', { name: t.forecast.now });
+
+      // Ten minutes later the data is stale and the network is gone.
+      answer = () => Promise.reject(new TypeError('Failed to fetch'));
+      await act(() => client.refetchQueries());
+      // A network error is retried automatically first; the notice comes after the retries.
+      await screen.findByRole('status');
+      return { setAnswer: (next: () => Promise<Response>) => (answer = next) };
+    }
+
+    it('keeps the forecast on screen and quietly says how old it is', async () => {
+      await showThenFailRefresh();
+
+      expect(screen.getByRole('heading', { name: t.forecast.now })).toBeInTheDocument();
+      expect(await dayRows()).toHaveLength(7);
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      // Saved at 15:00 UTC = 17:00 in Kyiv, shown in city time.
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Не вдалося оновити. Дані станом на 4 грудня о 17:00 за місцевим часом.',
+      );
+    });
+
+    it('its retry button refreshes the data and the notice goes away', async () => {
+      const { setAnswer } = await showThenFailRefresh();
+      setAnswer(() => Promise.resolve(json(kyiv)));
+
+      fireEvent.click(
+        within(screen.getByRole('status')).getByRole('button', { name: t.errors.retry }),
+      );
+
+      await vi.waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
+      expect(screen.getByRole('heading', { name: t.forecast.now })).toBeInTheDocument();
+    });
   });
 });

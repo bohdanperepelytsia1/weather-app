@@ -58,6 +58,9 @@ export const uk = {
     errorTitle: 'Не вдалося завантажити погоду',
     now: 'Зараз',
     asOf: 'Станом на {time} за місцевим часом',
+    localTime: 'Місцевий час {time}',
+    // A refresh failed but earlier data is still on screen: say how old it is.
+    refreshFailed: 'Не вдалося оновити. Дані станом на {moment} за місцевим часом.',
     feelsLike: 'Відчувається як {value}',
     humidity: 'Вологість',
     wind: 'Вітер',
