@@ -11,6 +11,7 @@ import { WeatherPanel } from '../features/weather/WeatherPanel';
 import { t } from '../i18n';
 import { formatMessage } from '../i18n/format';
 import { Layout } from '../ui/Layout';
+import { OfflineBanner } from '../ui/OfflineBanner';
 import { placeFromCity } from './placeUrl';
 import { createQueryClient } from './queryClient';
 import { useLastPlace } from './useLastPlace';
@@ -44,6 +45,7 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <FavoritesProvider>
         <Layout>
+          <OfflineBanner />
           <CitySearch onSelect={handleSelect} emptyHint={place ? undefined : t.app.searchHint} />
           <FavoritesList current={place} onChoose={choose} />
           {place && (

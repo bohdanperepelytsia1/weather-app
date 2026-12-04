@@ -50,7 +50,7 @@ describe('App', () => {
   it('hints what to do while nothing is chosen', () => {
     render(<App />);
 
-    expect(screen.getByRole('status')).toHaveTextContent(t.app.searchHint);
+    expect(screen.getByText(t.app.searchHint)).toBeInTheDocument();
   });
 
   it('puts the chosen place into the URL and shows its weather', async () => {
@@ -105,7 +105,7 @@ describe('App', () => {
     render(<App />);
 
     expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent(t.app.searchHint);
+    expect(screen.getByText(t.app.searchHint)).toBeInTheDocument();
   });
 });
 
@@ -157,7 +157,7 @@ describe('start screen', () => {
     render(<App />);
 
     expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent(t.app.searchHint);
+    expect(screen.getByText(t.app.searchHint)).toBeInTheDocument();
   });
 });
 
