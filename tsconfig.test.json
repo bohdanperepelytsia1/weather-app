@@ -6,7 +6,7 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
-    "types": ["vite/client", "node", "@testing-library/jest-dom/vitest"],
+    "types": ["vite/client", "vite-plugin-pwa/react", "node", "@testing-library/jest-dom/vitest"],
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,

@@ -44,6 +44,14 @@ export const uk = {
   offline: {
     banner: 'Немає зʼєднання з інтернетом. Дані оновляться, щойно воно зʼявиться.',
   },
+  // The installed app (manifest) and its updates.
+  pwa: {
+    name: 'Погода',
+    description: 'Погода зараз і прогноз для будь-якого міста',
+    updateAvailable: 'Доступна нова версія застосунку.',
+    update: 'Оновити',
+    later: 'Пізніше',
+  },
   geo: {
     north: 'пн. ш.',
     south: 'пд. ш.',

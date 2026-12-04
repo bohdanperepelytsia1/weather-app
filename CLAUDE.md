@@ -97,7 +97,10 @@ npm run format:check
 - Сховище кешу після закриття застосунку не пише (`pause`/`resume` в `App`): інакше відкладений (throttle) запис потрапив би в наступний тест.
 - Показуючи збережені дані, завжди виводь, станом на коли вони. Час відповіді — `ForecastAnswer.receivedAt`, а не `dataUpdatedAt`: поки вантажаться нові одиниці, `dataUpdatedAt` дорівнює 0. Старші за `staleTime` дані мають `DataFreshness` («Дані станом на …»), «Станом на» в «Зараз» показує дату, якщо це не сьогодні в місті.
 - Дні, що в місті вже минули (`date < cityNow.date`), не показуються. Якщо не лишилося жодного, замість погоди — «Збережений прогноз застарів» з «Повторити» (`ErrorState` з `message`).
-- `registerType: 'prompt'`: нова версія застосовується лише після згоди користувача. `injectRegister` не ставити в `'inline'`, бо CSP заблокує inline-скрипт.
+- `registerType: 'prompt'`: нова версія застосовується лише після згоди користувача. `injectRegister` не ставити в `'inline'`, бо CSP заблокує inline-скрипт. Реєстрація й підказка — `src/app/UpdatePrompt.tsx`; відкрита вкладка перевіряє оновлення раз на `config.pwa.updateCheckMs`.
+- `clientsClaim: true` і перезавантаження на `controllerchange` після «Оновити» не прибирай: `workbox-window` сам перезавантажує лише сторінку, що мала service worker при відкритті, і на першому відвідуванні кнопка нічого б не робила.
+- Віртуального модуля `virtual:pwa-register/react` у Vitest немає: у тестах його замінює `tests/stubs/pwaRegister.ts` (`test.alias` у `vite.config.ts`).
+- Іконки застосунку — PNG у `public/icons/`, намальовані з `app-icon.svg`; малюнок лежить у безпечній зоні maskable (коло 80% у центрі), тому та сама картинка йде і як `maskable`. Усе з `public/` бере в precache `workbox.globPatterns`, тому `includeManifestIcons: false` (інакше іконки потрапляють туди двічі).
 
 **Шрифти, CSP і зовнішні ресурси**
 

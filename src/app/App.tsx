@@ -17,6 +17,7 @@ import { OfflineBanner } from '../ui/OfflineBanner';
 import { createPersistence } from './persister';
 import { placeFromCity } from './placeUrl';
 import { createQueryClient } from './queryClient';
+import { UpdatePrompt } from './UpdatePrompt';
 import { useLastPlace } from './useLastPlace';
 import { usePlace } from './usePlace';
 import styles from './App.module.css';
@@ -55,6 +56,7 @@ export function App() {
       <SettingsProvider>
         <FavoritesProvider>
           <Layout search={<CitySearch onSelect={handleSelect} />} headerActions={<SettingsMenu />}>
+            <UpdatePrompt />
             <OfflineBanner />
             {!place && <p className={styles.hint}>{t.app.searchHint}</p>}
             <FavoritesList current={place} onChoose={choose} />

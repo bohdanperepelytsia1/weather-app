@@ -49,6 +49,11 @@ export const config = {
     // How long "Київ прибрано з обраних. Повернути" stays (paused while hovered or focused).
     undoTimeoutMs: 6_000,
   },
+  pwa: {
+    // A tab left open asks for a new version this often; the browser alone checks only on
+    // navigation, so a day-long tab would miss a deploy.
+    updateCheckMs: 60 * 60_000,
+  },
   query: {
     staleTimeMs: 10 * 60_000,
     // Max automatic retries, only for errors a repeat can fix (see isRetryableError).
