@@ -150,6 +150,50 @@ describe('WeatherPanel', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  describe('the sky behind the city and its weather now', () => {
+    const withCurrent = (weatherCode: number | null, isDay: 0 | 1) => ({
+      ...kyiv,
+      current: { ...kyiv.current, weather_code: weatherCode, is_day: isDay },
+    });
+    const skyOfBlock = async (body: unknown) => {
+      mockFetchJson(body);
+      renderWithClient(<WeatherPanel coordinates={KYIV} header={<h2>Київ</h2>} />);
+      const now = await screen.findByRole('heading', { name: t.forecast.now });
+      // The city's name sits in the same block as the current weather.
+      const block = now.closest('[data-sky], div');
+      return { block, sky: now.closest('[data-sky]')?.getAttribute('data-sky') ?? null };
+    };
+
+    it('follows the weather now in the city (real Kyiv answer: overcast)', async () => {
+      const { block, sky } = await skyOfBlock(kyiv);
+      expect(sky).toBe('cloudy');
+      expect(block).toContainElement(screen.getByRole('heading', { name: 'Київ' }));
+    });
+
+    it.each([
+      [0, 1, 'clear'],
+      [0, 0, 'night'],
+      [63, 0, 'rain'],
+      [73, 1, 'snow'],
+      [95, 1, 'storm'],
+    ] as const)('code %i, is_day %i → %s', async (code, isDay, expected) => {
+      expect((await skyOfBlock(withCurrent(code, isDay))).sky).toBe(expected);
+    });
+
+    it('unknown weather keeps the plain card, no made-up sky', async () => {
+      expect((await skyOfBlock(withCurrent(null, 1))).sky).toBeNull();
+    });
+
+    it('while loading there is no sky yet, but the city is already shown', () => {
+      mockFetch(() => new Promise(() => undefined));
+      const { container } = renderWithClient(
+        <WeatherPanel coordinates={KYIV} header={<h2>Київ</h2>} />,
+      );
+      expect(screen.getByRole('heading', { name: 'Київ' })).toBeInTheDocument();
+      expect(container.querySelector('[data-sky]')).toBeNull();
+    });
+  });
+
   it('weather icons are decorative: the weather is always written as text too', async () => {
     mockFetchJson(kyiv);
     const { container } = renderWithClient(<WeatherPanel coordinates={KYIV} />);

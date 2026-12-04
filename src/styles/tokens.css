@@ -38,6 +38,41 @@
   --color-temp-mild: #c96800;
   --color-temp-warm: #e8590c;
   --color-temp-hot: #e03131;
+  /*
+   * Skies behind the city and its current weather (src/domain/sky.ts). Each sets its own text,
+   * muted text and sun (icon, favorite star): night is dark even in the light theme. Checked at
+   * both ends of the gradient: text and muted 4.5:1, sun 3:1.
+   */
+  --sky-clear-from: #cfe6ff;
+  --sky-clear-to: #8fc2f5;
+  --sky-clear-text: #0b1a30;
+  --sky-clear-muted: #24395a;
+  --sky-clear-sun: #7a4600;
+  --sky-night-from: #16224a;
+  --sky-night-to: #2c3f7a;
+  --sky-night-text: #f5f7fd;
+  --sky-night-muted: #cdd5ee;
+  --sky-night-sun: #ffd27a;
+  --sky-cloudy-from: #e4e8ee;
+  --sky-cloudy-to: #b9c2ce;
+  --sky-cloudy-text: #11151c;
+  --sky-cloudy-muted: #363f4d;
+  --sky-cloudy-sun: #7a4900;
+  --sky-rain-from: #cfd9e4;
+  --sky-rain-to: #93a7bc;
+  --sky-rain-text: #0d1520;
+  --sky-rain-muted: #26313f;
+  --sky-rain-sun: #5f3800;
+  --sky-snow-from: #f2f7fd;
+  --sky-snow-to: #cfe0f2;
+  --sky-snow-text: #101c2a;
+  --sky-snow-muted: #3a4b5f;
+  --sky-snow-sun: #8a5000;
+  --sky-storm-from: #ddd3ee;
+  --sky-storm-to: #a493c4;
+  --sky-storm-text: #150f22;
+  --sky-storm-muted: #2f2541;
+  --sky-storm-sun: #5f3400;
 
   /* Typography: system stack only (CSP allows fonts from 'self' only) */
   --font-family:
@@ -137,6 +172,36 @@
     --color-temp-mild: #ffc078;
     --color-temp-warm: #ff922b;
     --color-temp-hot: #ff6b6b;
+    --sky-clear-from: #123a6b;
+    --sky-clear-to: #1e5594;
+    --sky-clear-text: #f2f7fe;
+    --sky-clear-muted: #c6daf3;
+    --sky-clear-sun: #ffd06b;
+    --sky-night-from: #0a1030;
+    --sky-night-to: #1b2763;
+    --sky-night-text: #f0f3fc;
+    --sky-night-muted: #bfc8e6;
+    --sky-night-sun: #ffd27a;
+    --sky-cloudy-from: #1f242c;
+    --sky-cloudy-to: #3a424f;
+    --sky-cloudy-text: #eef1f5;
+    --sky-cloudy-muted: #c0c7d2;
+    --sky-cloudy-sun: #f7bf55;
+    --sky-rain-from: #16212d;
+    --sky-rain-to: #2b4157;
+    --sky-rain-text: #edf2f7;
+    --sky-rain-muted: #b9c8d8;
+    --sky-rain-sun: #f7bf55;
+    --sky-snow-from: #1f3245;
+    --sky-snow-to: #35506b;
+    --sky-snow-text: #f3f8fd;
+    --sky-snow-muted: #cbdaea;
+    --sky-snow-sun: #ffd06b;
+    --sky-storm-from: #211936;
+    --sky-storm-to: #43325f;
+    --sky-storm-text: #f3eff9;
+    --sky-storm-muted: #cbc0de;
+    --sky-storm-sun: #ffd06b;
     --shadow-card: 0 1px 3px rgb(0 0 0 / 40%);
   }
 }

@@ -1,5 +1,82 @@
+/*
+ * The city and its weather now, on a soft gradient of the sky (tokens --sky-*). Each sky
+ * brings its own text colors, so everything inside keeps its contrast: night is dark even in
+ * the light theme. Without a known weather it is the plain card.
+ */
+.hero {
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text);
+}
+
+.hero[data-sky] {
+  --color-text: var(--sky-text);
+  --color-text-muted: var(--sky-muted);
+  --color-sun: var(--sky-sun);
+  --color-border: color-mix(in srgb, var(--sky-muted) 40%, transparent);
+  --color-surface-hover: color-mix(in srgb, var(--sky-text) 12%, transparent);
+  /* --focus-ring is resolved at :root: set again, so the ring is visible on a dark sky. */
+  --focus-ring: 0 0 0 3px var(--sky-text);
+
+  background: linear-gradient(160deg, var(--sky-from), var(--sky-to));
+}
+
+.hero[data-sky='clear'] {
+  --sky-from: var(--sky-clear-from);
+  --sky-to: var(--sky-clear-to);
+  --sky-text: var(--sky-clear-text);
+  --sky-muted: var(--sky-clear-muted);
+  --sky-sun: var(--sky-clear-sun);
+}
+
+.hero[data-sky='night'] {
+  --sky-from: var(--sky-night-from);
+  --sky-to: var(--sky-night-to);
+  --sky-text: var(--sky-night-text);
+  --sky-muted: var(--sky-night-muted);
+  --sky-sun: var(--sky-night-sun);
+}
+
+.hero[data-sky='cloudy'] {
+  --sky-from: var(--sky-cloudy-from);
+  --sky-to: var(--sky-cloudy-to);
+  --sky-text: var(--sky-cloudy-text);
+  --sky-muted: var(--sky-cloudy-muted);
+  --sky-sun: var(--sky-cloudy-sun);
+}
+
+.hero[data-sky='rain'] {
+  --sky-from: var(--sky-rain-from);
+  --sky-to: var(--sky-rain-to);
+  --sky-text: var(--sky-rain-text);
+  --sky-muted: var(--sky-rain-muted);
+  --sky-sun: var(--sky-rain-sun);
+}
+
+.hero[data-sky='snow'] {
+  --sky-from: var(--sky-snow-from);
+  --sky-to: var(--sky-snow-to);
+  --sky-text: var(--sky-snow-text);
+  --sky-muted: var(--sky-snow-muted);
+  --sky-sun: var(--sky-snow-sun);
+}
+
+.hero[data-sky='storm'] {
+  --sky-from: var(--sky-storm-from);
+  --sky-to: var(--sky-storm-to);
+  --sky-text: var(--sky-storm-text);
+  --sky-muted: var(--sky-storm-muted);
+  --sky-sun: var(--sky-storm-sun);
+}
+
+.pending {
+  margin-top: var(--space-6);
+}
+
 .localTime {
-  margin: 0 0 var(--space-4);
+  margin: var(--space-1) 0 0;
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
   font-variant-numeric: tabular-nums;
@@ -10,27 +87,23 @@
   .panel {
     display: grid;
     grid-template-columns: var(--current-column) minmax(0, 1fr);
-    /* The forecast spans both rows on the right: current weather and hours fill the left. */
-    grid-template-rows: auto auto auto 1fr;
+    /* The forecast spans both rows on the right: the city with its sky and the hours fill the
+       left. */
+    grid-template-rows: auto auto 1fr;
     grid-template-areas:
-      'time time'
       'notice notice'
-      'current forecast'
+      'hero forecast'
       'hourly forecast';
     align-items: start;
     column-gap: var(--space-6);
-  }
-
-  .localTime {
-    grid-area: time;
   }
 
   .notice {
     grid-area: notice;
   }
 
-  .current {
-    grid-area: current;
+  .hero {
+    grid-area: hero;
   }
 
   .hourly {
@@ -38,7 +111,12 @@
     min-width: 0;
   }
 
-  .forecast {
+  .forecast,
+  .pending {
     grid-area: forecast;
+  }
+
+  .pending {
+    margin-top: 0;
   }
 }

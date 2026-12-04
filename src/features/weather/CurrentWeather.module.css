@@ -1,15 +1,13 @@
-/* Its own width decides the layout: full width on a tablet, a narrow column on desktop. */
+/*
+ * Inside the city's sky block (WeatherPanel), which is the card. Its own width decides the
+ * layout: full width on a tablet, a narrow column on desktop.
+ */
 .card {
   container-type: inline-size;
-  padding: var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
 }
 
-/* Same as the forecast heading: on desktop both cards start at the same height. */
 .heading {
-  margin: 0 0 var(--space-2);
+  margin: var(--space-4) 0 var(--space-2);
   font-size: var(--font-size-md);
 }
 

@@ -53,17 +53,27 @@ export function App() {
             <FavoritesList current={place} onChoose={choose} />
             {place && (
               <section className={styles.city} aria-labelledby="city-heading">
-                <div className={styles.cityHeader}>
-                  <h2 id="city-heading" ref={headingRef} tabIndex={-1} className={styles.cityName}>
-                    {place.name}
-                  </h2>
-                  <FavoriteToggle place={place} />
-                </div>
-                {place.region !== '' && <p className={styles.cityDetails}>{place.region}</p>}
-                <div className={styles.weather}>
-                  {/* Another place starts fresh: no forecast day stays open from the last one. */}
-                  <WeatherPanel key={placeKey(place)} coordinates={place} />
-                </div>
+                {/* Another place starts fresh: no forecast day stays open from the last one. */}
+                <WeatherPanel
+                  key={placeKey(place)}
+                  coordinates={place}
+                  header={
+                    <>
+                      <div className={styles.cityHeader}>
+                        <h2
+                          id="city-heading"
+                          ref={headingRef}
+                          tabIndex={-1}
+                          className={styles.cityName}
+                        >
+                          {place.name}
+                        </h2>
+                        <FavoriteToggle place={place} />
+                      </div>
+                      {place.region !== '' && <p className={styles.cityDetails}>{place.region}</p>}
+                    </>
+                  }
+                />
               </section>
             )}
           </Layout>

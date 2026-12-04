@@ -1,8 +1,10 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import type { Coordinates } from '../../api/types';
 import { useNow } from '../../app/useNow';
 import { useWideScreen } from '../../app/useWideScreen';
+import { skyOf } from '../../domain/sky';
 import { formatMoment, nowInTimeZone } from '../../domain/time';
+import { weatherIcon } from '../../domain/weatherCodes';
 import { t } from '../../i18n';
 import { formatMessage } from '../../i18n/format';
 import { ErrorState } from '../../ui/ErrorState';
@@ -17,13 +19,19 @@ import styles from './WeatherPanel.module.css';
 
 const UNKNOWN_DAYLIGHT = { kind: 'unknown' } as const;
 
+interface WeatherPanelProps {
+  coordinates: Coordinates;
+  /** The city's name and region: they open the block with the current weather and its sky. */
+  header?: ReactNode;
+}
+
 /**
  * Current weather and the daily forecast for one place.
  *
  * Data comes first: a failed background refresh must not hide a forecast that is already on
  * screen. Only when there is no data at all does an error replace the content.
  */
-export function WeatherPanel({ coordinates }: { coordinates: Coordinates }) {
+export function WeatherPanel({ coordinates, header }: WeatherPanelProps) {
   const { settings } = useSettings();
   const query = useForecast(coordinates, settings);
   const now = useNow();
@@ -34,17 +42,24 @@ export function WeatherPanel({ coordinates }: { coordinates: Coordinates }) {
   const retry = () => void query.refetch();
 
   if (query.data === undefined) {
-    if (query.isError) {
-      return (
-        <ErrorState
-          title={t.forecast.errorTitle}
-          error={query.error}
-          onRetry={retry}
-          isRetrying={query.isFetching}
-        />
-      );
-    }
-    return <Skeleton label={t.forecast.loading} rows={settings.days} />;
+    return (
+      <div className={styles.panel}>
+        {/* No weather yet, so no sky: the plain card. */}
+        <div className={styles.hero}>{header}</div>
+        <div className={styles.pending}>
+          {query.isError ? (
+            <ErrorState
+              title={t.forecast.errorTitle}
+              error={query.error}
+              onRetry={retry}
+              isRetrying={query.isFetching}
+            />
+          ) : (
+            <Skeleton label={t.forecast.loading} rows={settings.days} />
+          )}
+        </div>
+      </div>
+    );
   }
 
   const forecast = query.data;
@@ -55,11 +70,9 @@ export function WeatherPanel({ coordinates }: { coordinates: Coordinates }) {
     ? chosenDate
     : undefined;
   const toggleDay = (date: string) => setChosenDate(date === selectedDate ? undefined : date);
+  const sky = skyOf(weatherIcon(forecast.current.weatherCode, forecast.current.isDay));
   return (
     <div className={styles.panel}>
-      <p className={styles.localTime}>
-        {formatMessage(t.forecast.localTime, { time: cityNow.time })}
-      </p>
       {/* Always present, so the notice is announced when it appears. */}
       <div className={styles.notice} role="status">
         {query.isError && (
@@ -72,7 +85,13 @@ export function WeatherPanel({ coordinates }: { coordinates: Coordinates }) {
           />
         )}
       </div>
-      <div className={styles.current}>
+      {/* The sky of the weather now, behind the city and its current weather (decorative: the
+          weather is written out in the card). */}
+      <div className={styles.hero} data-sky={sky ?? undefined}>
+        {header}
+        <p className={styles.localTime}>
+          {formatMessage(t.forecast.localTime, { time: cityNow.time })}
+        </p>
         <CurrentWeather
           current={forecast.current}
           units={settings}
