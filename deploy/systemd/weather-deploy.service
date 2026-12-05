@@ -1,0 +1,43 @@
+# One deploy check: fetch origin/main and, if it is new, test, build and switch to it
+# (scripts/deploy.sh). Started by weather-deploy.timer every few minutes.
+#
+# Installed as a root-owned copy in /etc/systemd/system (docs/SERVER-SETUP.md, section 6),
+# never as a link into /opt/weather: the deploy user owns that tree, and a unit it could edit
+# could also change User= to root.
+#
+# By hand: sudo systemctl start weather-deploy   Log: journalctl -u weather-deploy
+
+[Unit]
+Description=Deploy the weather app when GitHub main has changed
+Documentation=https://github.com/bohdanperepelytsia1/weather-app/blob/main/docs/SERVER-SETUP.md
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=deploy
+Group=deploy
+ExecStart=/opt/weather/scripts/deploy.sh
+UMask=0022
+
+# npm ci, tests in four time zones and a build take minutes; a hung run must not block the
+# next checks for ever. Low priority: the other site on this server comes first.
+TimeoutStartSec=20min
+Nice=10
+IOSchedulingClass=idle
+
+# The deploy needs its repository, its releases and its own home (npm cache, nvm), nothing
+# more. NoNewPrivileges also means no sudo: nginx is never touched from here.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/weather /var/www/weather /home/deploy
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+# Not MemoryDenyWriteExecute: Node's JIT needs writable executable memory.

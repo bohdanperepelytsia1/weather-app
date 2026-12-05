@@ -17,7 +17,7 @@
 | Можливість №7                | **Офлайн-режим (PWA)**: застосунок відкривається без інтернету й показує останній завантажений прогноз з позначкою «дані станом на …». Продовжує вимогу №5. |
 | Шрифти                       | Лише локальні: системний стек або self-hosted файли в бандлі. Жодних Google Fonts чи CDN.                                                                   |
 | Публічний доступ             | Безкоштовний домен → публічна IP → nginx + Let's Encrypt, окремим віртуальним хостом поруч з наявним сайтом. Див. розділ 6.                                 |
-| Запуск деплою                | Вручну: `git push`, потім одна команда через SSH. Див. розділ 6.                                                                                            |
+| Запуск деплою                | `git push` у `main`: systemd-таймер на сервері раз на 5 хвилин перевіряє GitHub і деплоїть новий коміт. Див. розділ 6.                                      |
 | Атрибуція                    | «Weather data by Open-Meteo.com» (CC BY 4.0) у футері.                                                                                                      |
 
 Питання до рекрутера (не блокують роботу): мова результатів пошуку; чи «7 днів» включає сьогодні; чи достатньо локального збереження обраних.
@@ -56,7 +56,7 @@ src/
 public/         іконки PWA, favicon
 tests/fixtures/ збережені відповіді Open-Meteo для тестів
 deploy/         nginx/weather.conf, nginx/weather-bootstrap.conf (лише на 80, для першого сертифіката),
-                sudoers.example, certbot/reload-nginx.sh (renewal hook)
+                systemd/weather-deploy.{service,timer}, sudoers.example, certbot/reload-nginx.sh (renewal hook)
 scripts/        deploy.sh, rollback.sh, update-nginx-conf.sh
 ```
 
@@ -171,35 +171,44 @@ HTTPS обов'язковий: без нього service worker не зареє�
 
 ### Як запускається деплой
 
-**Вручну, одна команда з машини розробника:**
+**Автоматично: systemd-таймер на сервері** (`deploy/systemd/weather-deploy.timer` і `.service`). Раз на 5 хвилин (рахуючи від кінця попереднього запуску) сервер запускає `scripts/deploy.sh`: той робить `git fetch` і, якщо `main` на GitHub новий, тестує, збирає й перемикає реліз. Тобто деплой — це просто `git push` у `main`.
+
+Чому таймер: серверу не потрібен жоден вхід ззовні (він сам іде на GitHub по HTTPS, репозиторій публічний, ключі й секрети не потрібні), і деплой не залежить від того, чи є в розробника SSH до сервера. Webhook відкинуто: йому потрібні публічний вхід і секрет. Self-hosted runner відкинуто: репозиторій публічний.
+
+Ціна: між пушем і релізом немає людини. Тому:
+
+- `main` захищений на GitHub (лише через PR із зеленим CI, без force-push): хто може запушити в `main`, той за 5 хвилин виконує код на сервері від імені `deploy`;
+- `deploy.sh` на сервері сам проганяє lint, typecheck, усі тести й build: червоний коміт не стане продакшном, навіть якщо CI пропустили;
+- сервіс працює від непривілейованого `deploy`, з `NoNewPrivileges` (sudo з нього неможливий, nginx він не чіпає) і `ProtectSystem=strict` (писати може лише в `/opt/weather`, `/var/www/weather` і свій home);
+- юніти лежать у `/etc/systemd/system` копіями, що належать root, а не посиланнями в `/opt/weather`: інакше `deploy` міг би змінити `User=`.
+
+Вручну деплой теж можна запустити (той самий скрипт, той самий замок, тож із таймером вони не перетнуться):
 
 ```bash
-git push
-ssh deploy@<server> '/opt/weather/scripts/deploy.sh'
+ssh deploy@<server> '/opt/weather/scripts/deploy.sh'            # якщо main новий
+ssh deploy@<server> '/opt/weather/scripts/deploy.sh --force'    # навіть якщо коміт позначено пропустити
 ```
 
-Чому так: деплой видно наживо (це важливо на захисті), відкривати додаткові входи на сервер не треба, і зрозуміло, яка версія й коли пішла в продакшн. Варіанти із systemd-таймером (сервер сам опитує `main`) або webhook-ом розглядалися. Таймер деплоїть «сам по собі» і без прямого зв'язку з моментом пушу, а webhook потребує публічного входу й секрету. Для одного розробника обидва надлишкові.
-
-SSH доступний лише з локальної мережі (або через Tailscale), не з інтернету.
+Хід деплою: `journalctl -u weather-deploy`. SSH доступний лише з локальної мережі (або через Tailscale), не з інтернету.
 
 ### `scripts/deploy.sh` (від користувача `deploy`, **без sudo**)
 
-1. `git fetch` + `git checkout --detach origin/main` у `/opt/weather`.
-2. `npm ci` → `npm run lint` → `npm run typecheck` → `npm test` → `npm run build`. Якщо будь-який крок падає, деплой зупиняється, а продакшн лишається на старій версії.
-3. Копіювання `dist/` у `/var/www/weather/releases/<short-sha>/`.
-4. Атомарне перемикання: `ln -sfn releases/<sha> current.tmp && mv -T current.tmp current`. Перезавантажувати nginx для цього не треба, тож наявний сайт деплой не зачіпає взагалі.
-5. Зберігаються 5 останніх релізів. `scripts/rollback.sh` перемикає `current` на попередній.
-6. У кінці виводиться SHA і час релізу; той самий SHA видно у футері застосунку.
+1. Замок (`flock`): таймер і ручний запуск не йдуть одночасно.
+2. `git fetch origin main`. Якщо цей коміт уже живий або позначений пропустити (`state/skip/<sha>`), скрипт тихо завершується: так минає майже кожен запуск таймера.
+3. `git checkout --force --detach` + `git clean -fdx` у `/opt/weather`. Скрипт спершу читається цілком (`main "$@"; exit`), бо checkout переписує й сам `deploy.sh`.
+4. `npm ci` → `npm run lint` → `npm run typecheck` → `npm test` → `npm run build`. Якщо будь-який крок падає, продакшн лишається на старій версії, а коміт позначається пропустити: таймер не перезбирає його кожні 5 хвилин. Наступний пуш (новий коміт) деплоїться як звичайно.
+5. Копіювання `dist/` у `/var/www/weather/releases/.staging-<sha>` і перейменування в `releases/<short-sha>/`: nginx ніколи не бачить половину релізу.
+6. Атомарне перемикання: `ln -sfn releases/<sha> current.tmp && mv -T current.tmp current`. Перезавантажувати nginx для цього не треба, тож наявний сайт деплой не зачіпає взагалі.
+7. Запис у `state/releases.log`; зберігаються 5 останніх релізів і живий.
+8. Якщо `deploy/nginx/weather.conf` відрізняється від встановленого, скрипт про це пише: конфіг nginx ставиться лише вручну (`update-nginx-conf.sh`), бо для цього потрібен sudo.
+
+`scripts/rollback.sh` перемикає `current` на реліз, задеплоєний перед живим (або на заданий: `rollback.sh <sha>`), і позначає покинутий коміт пропустити. Інакше таймер за 5 хвилин задеплоїв би його знову: `origin/main` досі вказує на нього. Наступний пуш деплоїться як звичайно; той самий коміт повертає `deploy.sh --force`.
+
+Стан деплою (`/var/www/weather/state/`: замок, історія релізів, позначки «пропустити», копія попереднього конфігу nginx) лежить поза `current`, тож nginx його не віддає.
 
 ### `scripts/update-nginx-conf.sh` (лише коли змінився `deploy/nginx/weather.conf`)
 
-Зберігає поточний `/etc/nginx/sites-available/weather.conf`, ставить новий, потім `sudo nginx -t && sudo systemctl reload nginx`. Якщо `nginx -t` не пройшов, повертає збережений файл і **не** перезавантажує nginx: працюють обидва сайти на старому конфігу. Скрипт торкається лише нашого файлу. Права в `deploy/sudoers.example` (встановлюється в `/etc/sudoers.d/weather` через `visudo -f`):
-
-```
-deploy ALL=(root) NOPASSWD: /usr/sbin/nginx -t, /usr/bin/systemctl reload nginx, /usr/bin/install -m 644 /opt/weather/deploy/nginx/weather.conf /etc/nginx/sites-available/weather.conf
-```
-
-Лише повні шляхи й точні аргументи, без wildcard. Тимчасовий конфіг і сертифікат ставить адміністратор вручну (розділ «TLS»), а не `deploy`.
+Вручну, від `deploy`. Відмовляється, якщо в конфігу ще стоїть заглушка домену `weather.example.invalid`. Зберігає поточний `/etc/nginx/sites-available/weather.conf` у `state/weather.conf.prev`, ставить новий, потім `sudo nginx -t && sudo systemctl reload nginx`. Якщо `nginx -t` не пройшов, повертає збережений файл і **не** перезавантажує nginx: працюють обидва сайти на старому конфігу. Скрипт торкається лише нашого файлу. Права — у `deploy/sudoers.example` (встановлюється в `/etc/sudoers.d/weather` через `visudo -f`): `nginx -t`, `systemctl reload nginx` і два точні виклики `install` (новий конфіг і відкат). Лише повні шляхи й точні аргументи, без wildcard. Тимчасовий конфіг і сертифікат ставить адміністратор вручну (розділ «TLS»), а не `deploy`.
 
 ### CI
 
@@ -210,6 +219,7 @@ GitHub Actions на **GitHub-hosted** runner: lint, typecheck, test (у чоти
 Покроково, з командами й перевірками: [docs/SERVER-SETUP.md](SERVER-SETUP.md). Коротко:
 
 - Node 24 LTS для користувача `deploy`; користувач `deploy` — власник `/opt/weather` і `/var/www/weather`; sudoers із `deploy/sudoers.example`.
+- Таймер деплою: юніти з `deploy/systemd/` — копіями root у `/etc/systemd/system`, `systemctl enable --now weather-deploy.timer`; захист гілки `main` на GitHub.
 - `unattended-upgrades` увімкнено: сервер стоїть в інтернеті.
 - DNS: `A` (і `AAAA`, якщо IPv6 доходить ззовні) → сервер; за потреби DDNS.
 - Перший сертифікат: тимчасовий конфіг на 80 → `certbot certonly --webroot` → повний конфіг, перед кожним `reload` — `nginx -t`.
@@ -253,4 +263,5 @@ GitHub Actions на **GitHub-hosted** runner: lint, typecheck, test (у чоти
 - [ ] Після нового деплою відкрита вкладка показує «Доступна нова версія».
 - [ ] `git clone` у чисту папку → кроки з README → застосунок запускається.
 - [ ] `ai-sessions/` без токенів, IP-адрес сервера й паролів.
-- [ ] `rollback.sh` справді повертає попередню версію.
+- [ ] `rollback.sh` справді повертає попередню версію, і таймер не повертає її назад.
+- [ ] Пуш у `main` за кілька хвилин з'являється в продакшні (`journalctl -u weather-deploy`); коміт із червоним тестом — ні, продакшн лишається на старій версії.

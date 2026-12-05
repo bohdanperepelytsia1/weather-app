@@ -161,14 +161,18 @@ npm run format:check
 
 ## Деплой
 
-Продакшн: локальний Ubuntu-сервер, nginx віддає статичний `dist/`. Публічний доступ: безкоштовний домен → публічна IP → переадресація 80/443 на роутері → nginx з Let's Encrypt (див. `docs/PLAN.md`, розділ 6). Тунелі не використовуються. Деплой запускається вручну: `git push`, потім `ssh deploy@<server> '/opt/weather/scripts/deploy.sh'`.
+Продакшн: локальний Ubuntu-сервер, nginx віддає статичний `dist/`. Публічний доступ: безкоштовний домен → публічна IP → переадресація 80/443 на роутері → nginx з Let's Encrypt (див. `docs/PLAN.md`, розділ 6). Тунелі не використовуються. Деплой — це `git push` у `main`: systemd-таймер (`deploy/systemd/weather-deploy.{service,timer}`) раз на 5 хвилин запускає на сервері `scripts/deploy.sh`, а той деплоїть, лише якщо `main` новий. Вручну: `ssh deploy@<server> '/opt/weather/scripts/deploy.sh'`.
 
-- `scripts/deploy.sh` працює без sudo: lint, typecheck, test, build на сервері, копіювання в `releases/<sha>` і атомарне перемикання симлінка `current`. nginx при цьому не перезавантажується.
-- `scripts/rollback.sh` повертає попередній реліз.
+- `scripts/deploy.sh` працює без sudo: lint, typecheck, test, build на сервері, копіювання в `releases/<sha>` і атомарне перемикання симлінка `current`. nginx при цьому не перезавантажується. Замок `flock` (таймер і ручний запуск не перетинаються). Тіло скрипта — у `main`, виклик `main "$@"; exit` в останньому рядку: `git checkout` переписує сам скрипт під час роботи. Не прибирай цього.
+- Коміт, на якому впала перевірка, і реліз, з якого відкотилися, позначаються в `state/skip/<sha>`: інакше таймер збирав би перший кожні 5 хвилин і повертав би другий. `--force` ігнорує позначку.
+- `scripts/rollback.sh` повертає попередній реліз (за `state/releases.log`).
+- Сервіс таймера працює від `deploy` з `NoNewPrivileges` і `ProtectSystem=strict`: sudo з нього неможливий, писати можна лише в `/opt/weather`, `/var/www/weather` і `/home/deploy`. Нова тека для запису — допиши в `ReadWritePaths`. Юніти ставляться копіями root у `/etc/systemd/system`, не посиланнями в `/opt/weather`.
+- Скрипти можна прогнати локально з `WEATHER_REPO`/`WEATHER_WWW` на фейковому репозиторії (див. `docs/TROUBLESHOOTING.md`).
 - `scripts/update-nginx-conf.sh` запускається лише після зміни `deploy/nginx/weather.conf`: `sudo nginx -t`, потім `sudo systemctl reload nginx`, а якщо перевірка не пройшла — відкат конфігу. Права описані в `deploy/sudoers.example`: лише повні шляхи, без wildcard.
 - На сервері вже працює інший сайт на 80/443: погода — окремий віртуальний хост, наявний сайт не чіпаємо. У нашому конфігу немає `default_server` і параметрів сокета (`ipv6only`, `reuseport`), `listen` і для IPv4, і для IPv6; `http2` у `listen` повторює вибір наявного сайту (до nginx 1.25.1 він діє на весь порт). gzip і заголовки — у нашому `server`, не в `http {}`. Перед кожним `reload` — `nginx -t`. Покроково: `docs/SERVER-SETUP.md`.
 - У конфігу nginx не вмикай `open_file_cache`; `index.html`, `sw.js` і manifest віддаються з `no-cache`.
 - Сертифікати: лише `certbot certonly --webroot`. Не пропонуй `certbot --nginx`: він переписує конфіг, і той розходиться з версією в репозиторії. Перший сертифікат: тимчасовий `deploy/nginx/weather-bootstrap.conf` лише на 80 → certbot → повний конфіг. Хук оновлення прив'язаний лише до нашого сертифіката (`--deploy-hook`), не в загальному `renewal-hooks/`.
+- Домен у `deploy/nginx/*.conf` поки заглушка `weather.example.invalid`: `update-nginx-conf.sh` її не ставить. Замінюєш домен — у всіх місцях обох файлів.
 - Конфіги в `deploy/` не містять секретів. Публічний домен у репозиторії дозволений; IP-адреси сервера, локальні адреси мережі, токени DDNS і приватні ключі — ні.
 - Не пропонуй self-hosted GitHub runner: репозиторій публічний.
 

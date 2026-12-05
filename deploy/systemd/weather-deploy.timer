@@ -1,0 +1,18 @@
+# Checks GitHub for a new main every few minutes (weather-deploy.service).
+# Installed next to the service: docs/SERVER-SETUP.md, section 6.
+
+[Unit]
+Description=Check GitHub for a new version of the weather app every few minutes
+
+[Timer]
+# The first check, counted from the timer's start (at boot, or at `enable --now`). OnBootSec
+# would not do: on a server up for days it has long passed when the timer is enabled.
+OnActiveSec=1min
+# Then from the end of the previous run, so a long build never piles runs up. This one alone
+# would never start: the service has not run before.
+OnUnitInactiveSec=5min
+RandomizedDelaySec=30s
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

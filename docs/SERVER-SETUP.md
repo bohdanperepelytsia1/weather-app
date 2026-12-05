@@ -4,7 +4,7 @@
 
 Позначення в командах:
 
-- `<домен>` — публічний домен погоди (він же `server_name` у `deploy/nginx/*.conf`);
+- `<домен>` — публічний домен погоди (він же `server_name` у `deploy/nginx/*.conf`). У репозиторії там поки стоїть заглушка `weather.example.invalid`: перед розділом 4 її треба замінити справжнім доменом у `deploy/nginx/weather.conf` і `weather-bootstrap.conf`, закомітити й запушити. `update-nginx-conf.sh` конфіг із заглушкою не ставить, а повний конфіг із нею не пройде `nginx -t` (сертифіката для неї немає);
 - `<інший-домен>` — домен наявного сайту;
 - `<репозиторій>` — HTTPS-адреса цього репозиторію на GitHub.
 
@@ -146,20 +146,70 @@ sudo nginx -t && sudo systemctl reload nginx
 sudo install -m 644 /opt/weather/deploy/nginx/weather-bootstrap.conf /etc/nginx/sites-available/weather.conf
 ```
 
-Далі конфіг оновлює `scripts/update-nginx-conf.sh` від користувача `deploy` (з тим самим `nginx -t` перед `reload` і відкатом).
+Далі конфіг оновлює `scripts/update-nginx-conf.sh` від користувача `deploy` (з тим самим `nginx -t` перед `reload` і відкатом), після налаштування прав у розділі 5.
 
-## 5. Права для деплою
+## 5. Права для конфігу nginx
 
 ```bash
 sudo visudo -f /etc/sudoers.d/weather   # вміст — з deploy/sudoers.example
-sudo -l -U deploy                        # лише nginx -t, reload nginx і install нашого конфігу
+sudo -l -U deploy                        # лише nginx -t, reload nginx і два install нашого конфігу
 ```
 
-Вхід для деплою — SSH-ключ у `~deploy/.ssh/authorized_keys`, з локальної мережі.
+Ці права потрібні лише `scripts/update-nginx-conf.sh`, який запускається вручну. Деплой (і за таймером, і вручну) працює без sudo.
 
-Перший деплой: `ssh deploy@<server> '/opt/weather/scripts/deploy.sh'`.
+Вхід для ручних команд — SSH-ключ у `~deploy/.ssh/authorized_keys`, з локальної мережі.
 
-## 6. Перевірка
+## 6. Автодеплой: systemd-таймер
+
+Сервер сам раз на 5 хвилин перевіряє `main` на GitHub і, якщо там новий коміт, запускає `scripts/deploy.sh` (тести, збірка, перемикання релізу). Чому так і чим це обмежено — [PLAN.md](PLAN.md), розділ 6.
+
+### 6.1. Перший деплой вручну
+
+Перш ніж вмикати таймер, один деплой руками, щоб побачити весь вивід:
+
+```bash
+sudo -iu deploy /opt/weather/scripts/deploy.sh
+ls -l /var/www/weather/current      # -> releases/<sha>
+```
+
+### 6.2. Захист гілки `main` на GitHub
+
+З таймером між пушем і продакшном немає людини: хто може запушити в `main`, той за кілька хвилин виконує код на сервері від імені `deploy`. Тому в налаштуваннях репозиторію (Settings → Branches, або Rulesets) для `main`: зміни лише через pull request, обов'язкова зелена перевірка CI, без force-push і видалення гілки.
+
+### 6.3. Встановлення юнітів
+
+Копіями, що належать root, а не посиланнями в `/opt/weather`: ту теку може змінювати `deploy`, а юніт, який він міг би редагувати, міг би й запуститися від root.
+
+```bash
+sudo install -o root -g root -m 644 /opt/weather/deploy/systemd/weather-deploy.service /etc/systemd/system/
+sudo install -o root -g root -m 644 /opt/weather/deploy/systemd/weather-deploy.timer /etc/systemd/system/
+sudo systemd-analyze verify /etc/systemd/system/weather-deploy.service /etc/systemd/system/weather-deploy.timer
+sudo systemctl daemon-reload
+sudo systemctl start weather-deploy.service   # один прогін через systemd, з його обмеженнями
+journalctl -u weather-deploy -n 50 --no-pager # нічого нового: має завершитися тихо
+sudo systemctl enable --now weather-deploy.timer
+systemctl list-timers weather-deploy.timer    # коли наступна перевірка
+```
+
+Пробний запуск через `systemctl start` потрібен, бо сервіс працює в пісочниці (`ProtectSystem=strict`, писати можна лише в `/opt/weather`, `/var/www/weather` і `/home/deploy`). Якщо Node стоїть не там (наприклад, nvm в іншому home), запуск упаде саме тут, а не через 5 хвилин у фоні.
+
+Після зміни файлів у `deploy/systemd/` ці команди (`install`, `daemon-reload`) треба повторити: таймер сам юніти не оновлює.
+
+### 6.4. Щоденна робота
+
+```bash
+journalctl -u weather-deploy -f                         # хід деплою наживо
+ls /var/www/weather/state/skip/                          # коміти, які таймер пропускає, і чому
+sudo -iu deploy /opt/weather/scripts/rollback.sh         # повернути попередній реліз
+sudo -iu deploy /opt/weather/scripts/deploy.sh --force   # задеплоїти main попри позначку «пропустити»
+sudo systemctl stop weather-deploy.timer                # призупинити автодеплой
+```
+
+Коміт, на якому впали тести чи збірка, позначається в `state/skip/` і більше не збирається: продакшн лишається на попередньому релізі, доки не прийде наступний коміт. Так само позначається реліз, з якого відкотилися, інакше таймер повернув би його за 5 хвилин.
+
+Якщо `deploy/nginx/weather.conf` змінився, деплой пише в журнал підказку, а сам конфіг ставиться вручну: `sudo -iu deploy /opt/weather/scripts/update-nginx-conf.sh`.
+
+## 7. Перевірка
 
 Ззовні (мобільний інтернет):
 
@@ -187,9 +237,16 @@ sudo certbot renew --dry-run --cert-name <домен>
 
 Наявний сайт і невідомий `Host`: повторити знімок з розділу 1 — вивід має збігатися з тим, що був до встановлення. Окремо відкрити наявний сайт у браузері по HTTPS.
 
+Автодеплой: порожній коміт у `main` (через PR) за кілька хвилин має стати живим релізом:
+
+```bash
+journalctl -u weather-deploy --since '-15 min' --no-pager
+readlink /var/www/weather/current
+```
+
 Повний перелік перевірок перед здачею — [PLAN.md](PLAN.md), розділ 8.
 
-## 7. Як усе прибрати
+## 8. Як усе прибрати
 
 Якщо щось пішло не так, погода знімається без наслідків для наявного сайту:
 
@@ -197,5 +254,7 @@ sudo certbot renew --dry-run --cert-name <домен>
 sudo rm /etc/nginx/sites-enabled/weather.conf
 sudo nginx -t && sudo systemctl reload nginx
 ```
+
+Автодеплой: `sudo systemctl disable --now weather-deploy.timer` і `sudo rm /etc/systemd/system/weather-deploy.{service,timer}`, потім `sudo systemctl daemon-reload`.
 
 За потреби також `sudo certbot delete --cert-name <домен>` і `sudo rm /usr/local/sbin/weather-reload-nginx`. Повна резервна копія конфігу nginx — у `/root/nginx-backup-<дата>` (розділ 1).

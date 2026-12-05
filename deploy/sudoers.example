@@ -1,0 +1,14 @@
+# What the deploy user may run as root: only scripts/update-nginx-conf.sh needs it.
+# Install with: sudo visudo -f /etc/sudoers.d/weather
+# Full paths and exact arguments, no wildcards.
+#
+# scripts/deploy.sh needs none of this: it runs without sudo, and under weather-deploy.service
+# (NoNewPrivileges=yes) sudo would not work anyway.
+
+Cmnd_Alias WEATHER_NGINX = \
+    /usr/sbin/nginx -t, \
+    /usr/bin/systemctl reload nginx, \
+    /usr/bin/install -m 644 /opt/weather/deploy/nginx/weather.conf /etc/nginx/sites-available/weather.conf, \
+    /usr/bin/install -m 644 /var/www/weather/state/weather.conf.prev /etc/nginx/sites-available/weather.conf
+
+deploy ALL=(root) NOPASSWD: WEATHER_NGINX
