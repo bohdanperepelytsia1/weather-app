@@ -17,7 +17,8 @@ PLACEHOLDER=weather.example.invalid
 log() { printf '%s\n' "$*"; }
 
 main() {
-  if grep -q "$PLACEHOLDER" "$SOURCE"; then
+  # Directives only: the comments in weather.conf name the placeholder on purpose.
+  if grep -v '^[[:space:]]*#' "$SOURCE" | grep -qF "$PLACEHOLDER"; then
     log "$SOURCE still has the placeholder domain $PLACEHOLDER: put the real one in first."
     exit 1
   fi

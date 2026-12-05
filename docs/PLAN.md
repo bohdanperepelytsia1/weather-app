@@ -208,7 +208,7 @@ ssh deploy@<server> '/opt/weather/scripts/deploy.sh --force'    # навіть �
 
 ### `scripts/update-nginx-conf.sh` (лише коли змінився `deploy/nginx/weather.conf`)
 
-Вручну, від `deploy`. Відмовляється, якщо в конфігу ще стоїть заглушка домену `weather.example.invalid`. Зберігає поточний `/etc/nginx/sites-available/weather.conf` у `state/weather.conf.prev`, ставить новий, потім `sudo nginx -t && sudo systemctl reload nginx`. Якщо `nginx -t` не пройшов, повертає збережений файл і **не** перезавантажує nginx: працюють обидва сайти на старому конфігу. Скрипт торкається лише нашого файлу. Права — у `deploy/sudoers.example` (встановлюється в `/etc/sudoers.d/weather` через `visudo -f`): `nginx -t`, `systemctl reload nginx` і два точні виклики `install` (новий конфіг і відкат). Лише повні шляхи й точні аргументи, без wildcard. Тимчасовий конфіг і сертифікат ставить адміністратор вручну (розділ «TLS»), а не `deploy`.
+Вручну, від `deploy`. Запобіжник: відмовляється ставити конфіг, у якому замість справжнього домену стоїть заглушка `weather.example.invalid`. Зберігає поточний `/etc/nginx/sites-available/weather.conf` у `state/weather.conf.prev`, ставить новий, потім `sudo nginx -t && sudo systemctl reload nginx`. Якщо `nginx -t` не пройшов, повертає збережений файл і **не** перезавантажує nginx: працюють обидва сайти на старому конфігу. Скрипт торкається лише нашого файлу. Права — у `deploy/sudoers.example` (встановлюється в `/etc/sudoers.d/weather` через `visudo -f`): `nginx -t`, `systemctl reload nginx` і два точні виклики `install` (новий конфіг і відкат). Лише повні шляхи й точні аргументи, без wildcard. Тимчасовий конфіг і сертифікат ставить адміністратор вручну (розділ «TLS»), а не `deploy`.
 
 ### CI
 

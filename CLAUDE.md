@@ -172,7 +172,7 @@ npm run format:check
 - На сервері вже працює інший сайт на 80/443: погода — окремий віртуальний хост, наявний сайт не чіпаємо. У нашому конфігу немає `default_server` і параметрів сокета (`ipv6only`, `reuseport`), `listen` і для IPv4, і для IPv6; `http2` у `listen` повторює вибір наявного сайту (до nginx 1.25.1 він діє на весь порт). gzip і заголовки — у нашому `server`, не в `http {}`. Перед кожним `reload` — `nginx -t`. Покроково: `docs/SERVER-SETUP.md`.
 - У конфігу nginx не вмикай `open_file_cache`; `index.html`, `sw.js` і manifest віддаються з `no-cache`.
 - Сертифікати: лише `certbot certonly --webroot`. Не пропонуй `certbot --nginx`: він переписує конфіг, і той розходиться з версією в репозиторії. Перший сертифікат: тимчасовий `deploy/nginx/weather-bootstrap.conf` лише на 80 → certbot → повний конфіг. Хук оновлення прив'язаний лише до нашого сертифіката (`--deploy-hook`), не в загальному `renewal-hooks/`.
-- Домен у `deploy/nginx/*.conf` поки заглушка `weather.example.invalid`: `update-nginx-conf.sh` її не ставить. Замінюєш домен — у всіх місцях обох файлів.
+- Домен — `weathertest.duckdns.org`, у `deploy/nginx/weather.conf` (п'ять місць) і `weather-bootstrap.conf` (одне). Замінюєш домен — у всіх місцях обох файлів. Запобіжник: `update-nginx-conf.sh` не ставить конфіг із заглушкою `weather.example.invalid` замість домену.
 - Конфіги в `deploy/` не містять секретів. Публічний домен у репозиторії дозволений; IP-адреси сервера, локальні адреси мережі, токени DDNS і приватні ключі — ні.
 - Не пропонуй self-hosted GitHub runner: репозиторій публічний.
 
