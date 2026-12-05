@@ -177,7 +177,7 @@ HTTPS обов'язковий: без нього service worker не зареє�
 
 Ціна: між пушем і релізом немає людини. Тому:
 
-- `main` захищений на GitHub (лише через PR із зеленим CI, без force-push): хто може запушити в `main`, той за 5 хвилин виконує код на сервері від імені `deploy`;
+- хто може запушити в `main`, той за 5 хвилин виконує код на сервері від імені `deploy`. PR не обов'язкові (розробник один, затверджувати нікому), тож доступ до репозиторію захищає двофакторна автентифікація на GitHub;
 - `deploy.sh` на сервері сам проганяє lint, typecheck, усі тести й build: червоний коміт не стане продакшном, навіть якщо CI пропустили;
 - сервіс працює від непривілейованого `deploy`, з `NoNewPrivileges` (sudo з нього неможливий, nginx він не чіпає) і `ProtectSystem=strict` (писати може лише в `/opt/weather`, `/var/www/weather` і свій home);
 - юніти лежать у `/etc/systemd/system` копіями, що належать root, а не посиланнями в `/opt/weather`: інакше `deploy` міг би змінити `User=`.
@@ -219,7 +219,7 @@ GitHub Actions на **GitHub-hosted** runner: lint, typecheck, test (у чоти
 Покроково, з командами й перевірками: [docs/SERVER-SETUP.md](SERVER-SETUP.md). Коротко:
 
 - Node 24 LTS для користувача `deploy`; користувач `deploy` — власник `/opt/weather` і `/var/www/weather`; sudoers із `deploy/sudoers.example`.
-- Таймер деплою: юніти з `deploy/systemd/` — копіями root у `/etc/systemd/system`, `systemctl enable --now weather-deploy.timer`; захист гілки `main` на GitHub.
+- Таймер деплою: юніти з `deploy/systemd/` — копіями root у `/etc/systemd/system`, `systemctl enable --now weather-deploy.timer`; 2FA на GitHub.
 - `unattended-upgrades` увімкнено: сервер стоїть в інтернеті.
 - DNS: `A` (і `AAAA`, якщо IPv6 доходить ззовні) → сервер; за потреби DDNS.
 - Перший сертифікат: тимчасовий конфіг на 80 → `certbot certonly --webroot` → повний конфіг, перед кожним `reload` — `nginx -t`.
